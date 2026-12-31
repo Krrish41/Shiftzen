@@ -223,7 +223,8 @@ export async function createFilm(canvas, { isStill }) {
   }
 
   function lookAt(view, long) {
-    const views = viewsNow();    const { home, drive, arrive } = view;
+    const views = viewsNow();
+    const { home, drive, arrive } = view;
     let now = lerpAll(views.pack, views.home, home);
     now = lerpAll(now, views.road, ease(drive, 0.02, 0.26));
     now = lerpAll(now, views.there, Math.max(ease(drive, 0.76, 0.99), arrive));

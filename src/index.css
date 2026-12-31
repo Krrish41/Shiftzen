@@ -235,6 +235,7 @@ footer a:focus-visible { outline-color: var(--marigold); }
   .empty p { max-width: 11.5rem; }
   .thing label { font-size: var(--small); }
 }
+
 @media (max-width: 420px) {
   header { inset: 0.75rem 0.75rem auto; }
   .name { padding: 0.25rem 0.5rem 0; font-size: 1.125rem; }

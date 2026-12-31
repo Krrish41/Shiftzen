@@ -209,6 +209,7 @@ export function createWorld(scene, material) {
     group.position.set((side === "from" ? 0 : WAY) + x, y - 1.83 * (most - size), NAME_Z);
     group.scale.setScalar(size);
   }
+
   return {
     setFloor, setCity, windowOf,
     setShape(shape) { nameSpot = nameSpots[shape]; }, fitName,
