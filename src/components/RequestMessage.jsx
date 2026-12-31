@@ -39,12 +39,12 @@ export default function RequestMessage({ move }) {
       <p id="message" className="mt-3 bg-tint p-4 wrap-anywhere whitespace-pre-wrap">
         {text}
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" className="button button-main" onClick={copyMessage}>
-          Copy message
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <button type="button" className="button button-main justify-center px-2" onClick={copyMessage}>
+          Copy
         </button>
         <a
-          className="button"
+          className="button justify-center px-2"
           href={`https://wa.me/?text=${encodeURIComponent(text)}`}
           target="_blank"
           rel="noreferrer"
@@ -53,7 +53,7 @@ export default function RequestMessage({ move }) {
           WhatsApp
         </a>
         <a
-          className="button"
+          className="button justify-center px-2"
           href={`mailto:?subject=${encodeURIComponent("Request for a moving quote")}&body=${encodeURIComponent(text)}`}
           onClick={openIfReady}
         >

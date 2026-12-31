@@ -66,7 +66,7 @@ describe("the page", { concurrency: 2 }, () => {
     await fillMove(page);
     await page.getByLabel("Floor, from").fill("3");
     await page.getByLabel("Lift, from").check();
-    await button("Copy message").click();
+    await button("Copy").click();
     await page.getByText("Message copied").waitFor();
 
     const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -79,7 +79,7 @@ describe("the page", { concurrency: 2 }, () => {
 
   pageTest("an unfinished request says what is missing and goes there", async (page, button) => {
     await button("Empty all fields").click();
-    await button("Copy message").click();
+    await button("Copy").click();
     assert.equal(await page.getByText("Enter where the move starts.").isVisible(), true);
     assert.equal(await page.evaluate(() => document.activeElement.id), "from");
 
@@ -149,13 +149,20 @@ describe("the page", { concurrency: 2 }, () => {
     assert.deepEqual([...servers], [`localhost:${port}`]);
   });
 
+  pageTest("on a small phone the page fits with narrow and wide fonts", async (page) => {
+    for (const font of ["system-ui", "Verdana, 'DejaVu Sans'"]) {
+      await page.addStyleTag({ content: `* { font-family: ${font} !important; }` });
+      const buttonTops = await page.locator("#message + div > *").evaluateAll((all) => all.map((b) => b.offsetTop));
+      assert.equal(new Set(buttonTops).size, 1, `the three buttons stand in one row with ${font}`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, font);
+    }
+  }, { viewport: { width: 360, height: 800 } });
+
   for (const width of [360, 768, 1440]) {
     pageTest(`at ${width} px it fits and axe finds nothing`, async (page) => {
       await fillMove(page);
       await fillQuote(page, 0, ["A mover with a really long company name and no space left", "22,000", "x"]);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      const buttonTops = await page.locator("#message + div > *").evaluateAll((all) => all.map((b) => b.offsetTop));
-      assert.equal(new Set(buttonTops).size, 1, "the three buttons stand in one row");
 
       await page.addScriptTag({ path: axe });
       const faults = await page.evaluate(async () =>
