@@ -77,7 +77,7 @@ export async function createFilm(canvas, { isStill }) {
   const truck = createTruck(material);
   scene.add(truck.group);
 
-  let width = 0, height = 0, isTall = false;
+  let width = 0, height = 0, isTall = false, isLow = false;
   let sharpness = Math.min(devicePixelRatio, 1.5);
   let isMoving = !isStill, isAsked = false, isVisible = true;
   let last = 0, clock = 0, slow = 0;
@@ -179,7 +179,8 @@ export async function createFilm(canvas, { isStill }) {
     renderer.setPixelRatio(sharpness);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    world.setUpright(isTall);
+    isLow = !isTall && height >= 500 && height < 800;
+    world.setLetters(isTall ? "upright" : isLow ? "low" : "wide");
   }
 
   // Where the camera stands, seen from the middle of the load: position, then the point it looks at, then how far the picture is moved.
@@ -188,6 +189,8 @@ export async function createFilm(canvas, { isStill }) {
     const views = isTall
       ? { pack: [1.2, 4.6, 27, 0.2, 3.2, 0, 0, 0.285], home: [-1.2, 5.2, 29, -0.4, 4.4, 0, 0, 0.13], road: [9, 3.4, 25, 0.3, 3, 0, 0, -0.02], there: [1.5, 5.2, 29, -0.4, 4.4, 0, 0, 0.13] }
       : { pack: [1.6, 4.4, 21.5, 0.2, 3.7, 0, 0, 0.19], home: [-0.5, 4.2, 23, -0.6, 4.7, 0, -0.03, 0.02], road: [9.5, 2.5, 15.5, 0.2, 2.9, 0, -0.13, 0.05], there: [1.6, 4.4, 23, -0.4, 4.7, 0, 0.03, 0.02] };
+    // On a low laptop screen the list takes more of the height, so the truck stands higher and further away.
+    if (isLow) { views.pack[2] = 23; views.pack[7] = 0.22; }
     // On a phone held sideways the load list begins further down.
     if (height < 500 && !isTall) views.pack[7] = 0.03;
     const { home, drive, arrive } = view;

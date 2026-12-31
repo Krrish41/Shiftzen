@@ -190,18 +190,19 @@ export function createWorld(scene, material) {
     letters[side] = { city, group, texture };
     placeLetters();
   }
-  // On an upright phone the names are smaller and stand in the middle.
-  let isUpright = false;
+  // How far to the side, how high and how large the names stand, by the shape of the screen.
+  const nameSpots = { wide: [5.9, 6.9, 1], low: [6.2, 6.6, 0.85], upright: [0.7, 4.9, 0.45] };
+  let nameSpot = nameSpots.wide;
   function placeLetters() {
     for (const [side, { group }] of Object.entries(letters)) {
-      group.position.set((side === "from" ? 0 : WAY) + (isUpright ? 0.7 : 5.9), isUpright ? 4.9 : 6.9, -21);
-      group.scale.setScalar(isUpright ? 0.45 : 1);
+      group.position.set((side === "from" ? 0 : WAY) + nameSpot[0], nameSpot[1], -21);
+      group.scale.setScalar(nameSpot[2]);
     }
   }
 
   return {
     setFloor, setCity, windowOf,
-    setUpright(value) { isUpright = value; placeLetters(); },
+    setLetters(shape) { nameSpot = nameSpots[shape]; placeLetters(); },
     setNight(share) { paneLook.emissiveIntensity = share * 1.5; stallLight.intensity = share * 60; bulb.visible = share > 0.05; },
   };
 }
