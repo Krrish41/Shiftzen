@@ -1,7 +1,9 @@
 export default function Place({ title, side, move, set }) {
   const floor = `${side}Floor`;
   const lift = `${side}Lift`;
-  const count = Math.max(0, Math.trunc(Number(move[floor])) || 0);
+  const read = (value) => Math.max(0, Math.trunc(Number(value)) || 0);
+  const count = read(move[floor]);
+  const climb = (step) => set(floor, (now) => String(Math.min(99, Math.max(0, read(now) + step))));
   const name = title.toLowerCase();
   return (
     <div className="place">
@@ -17,7 +19,7 @@ export default function Place({ title, side, move, set }) {
       />
       <div className="floor">
         <label htmlFor={floor}>Floor</label>
-        <button type="button" aria-label={`One floor down, ${name}`} disabled={count === 0} onClick={() => set(floor, String(count - 1))}>−</button>
+        <button type="button" aria-label={`One floor down, ${name}`} disabled={count === 0} onClick={() => climb(-1)}>−</button>
         <input
           id={floor}
           type="number"
@@ -27,7 +29,7 @@ export default function Place({ title, side, move, set }) {
           value={move[floor]}
           onChange={(event) => set(floor, event.target.value)}
         />
-        <button type="button" aria-label={`One floor up, ${name}`} disabled={count >= 99} onClick={() => set(floor, String(count + 1))}>+</button>
+        <button type="button" aria-label={`One floor up, ${name}`} disabled={count >= 99} onClick={() => climb(1)}>+</button>
         <label className="lift">
           <input type="checkbox" aria-label={`Lift, ${name}`} checked={move[lift]} onChange={(event) => set(lift, event.target.checked)} />
           Lift

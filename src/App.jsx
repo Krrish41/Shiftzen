@@ -25,8 +25,11 @@ const EMPTY = { move: EMPTY_MOVE, quotes: EMPTY_QUOTES, isExample: false };
 export default function App() {
   const [entries, setEntries] = useSaved("shiftzen", START);
   const { move, quotes, isExample } = entries;
-  const setMove = (next) => setEntries({ ...entries, move: next });
-  const set = (field, value) => setMove({ ...move, [field]: value });
+  // Every change starts from the newest entries, so that quick clicks in a row all count.
+  const change = (part, update) => setEntries((now) => ({ ...now, [part]: update(now[part]) }));
+  const changeMove = (update) => change("move", update);
+  const set = (field, value) =>
+    changeMove((now) => ({ ...now, [field]: typeof value === "function" ? value(now[field]) : value }));
   const load = useMemo(() => packTruck({ items: move.items }), [move.items]);
   const canvas = useRef(null);
   const film = useFilm(canvas, move, load);
@@ -60,7 +63,7 @@ export default function App() {
                 {isExample && <p>The page starts with an example. Its movers and prices are made up.</p>}
               </div>
             </div>
-            <LoadList move={move} load={load} onChange={setMove} />
+            <LoadList move={move} load={load} onChange={changeMove} />
           </div>
         </section>
 
@@ -102,7 +105,7 @@ export default function App() {
         </section>
 
         <section className="quotes" id="quotes">
-          <QuoteComparison quotes={quotes} onChange={(next) => setEntries({ ...entries, quotes: next })} />
+          <QuoteComparison quotes={quotes} onChange={(update) => change("quotes", update)} />
         </section>
 
         <section className="questions" id="questions">

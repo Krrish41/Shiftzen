@@ -154,6 +154,16 @@ describe("the page", { concurrency: 2 }, () => {
     assert.match(await volume.innerText(), /^0\.0 m³\s+The truck is empty$/);
   });
 
+  pageTest("clicks in the same moment all count", async (page) => {
+    await page.evaluate(() => {
+      const press = (name) => document.querySelector(`button[aria-label="${name}"]`).click();
+      for (const name of ["Add one sofa", "Add one sofa", "Add one desk", "One floor up, from", "One floor up, from"]) press(name);
+    });
+    assert.equal(await page.locator("#item-sofa").inputValue(), "2");
+    assert.equal(await page.locator("#item-desk").inputValue(), "1");
+    assert.equal(await page.locator("#fromFloor").inputValue(), "5");
+  });
+
   pageTest("the day and the city stand on the road sign", async (page) => {
     await fillMove(page);
     assert.match(await page.locator(".sign").innerText(), /^Pune[^]*Tuesday,? 29 February 2028$/);

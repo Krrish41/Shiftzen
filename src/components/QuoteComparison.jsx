@@ -28,8 +28,10 @@ export default function QuoteComparison({ quotes, onChange }) {
   const results = compareQuotes(quotes);
   const highest = Math.max(1, ...results.map((result) => result.total ?? 0));
   const setField = (id, field, value) =>
-    onChange(quotes.map((quote) => (quote.id === id ? { ...quote, [field]: value } : quote)));
-  const addQuote = () => onChange([...quotes, emptyQuote(Math.max(...quotes.map((q) => q.id)) + 1)]);
+    onChange((now) => now.map((quote) => (quote.id === id ? { ...quote, [field]: value } : quote)));
+  const addQuote = () => onChange((now) =>
+    now.length < MOST_QUOTES ? [...now, emptyQuote(Math.max(...now.map((q) => q.id)) + 1)] : now);
+  const removeQuote = (id) => onChange((now) => (now.length > 1 ? now.filter((q) => q.id !== id) : now));
 
   return (
     <>
@@ -82,7 +84,7 @@ export default function QuoteComparison({ quotes, onChange }) {
                   type="button"
                   className="button"
                   disabled={quotes.length === 1}
-                  onClick={() => onChange(quotes.filter((q) => q.id !== quote.id))}
+                  onClick={() => removeQuote(quote.id)}
                 >
                   Remove {name}
                 </button>
