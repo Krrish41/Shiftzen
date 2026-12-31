@@ -1,27 +1,29 @@
 {
-  "name": "shiftzen-logistics",
+  "name": "shiftzen",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.0.0",
+  "description": "Write one moving request for all movers and compare their quotes",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5322",
     "build": "vite build",
-    "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "preview": "vite preview --port 5323",
+    "test": "node --test tests/request.test.js tests/quotes.test.js",
+    "test:page": "node --test tests/page.test.js"
+  },
+  "engines": {
+    "node": ">=22.12"
   },
   "dependencies": {
-    "framer-motion": "^11.14.4",
-    "lucide-react": "^0.468.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.3",
-    "autoprefixer": "^10.4.20",
-    "gh-pages": "^6.3.0",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.14",
-    "vite": "^5.4.10"
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "6.4.0",
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.6"
   }
 }

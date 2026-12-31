@@ -1,49 +1,62 @@
-@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+@import "tailwindcss";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-text: #1b2433;
+  --color-muted: #556074;
+  --color-line: #c9d0db;
+  --color-field: #7a8699;
+  --color-action: #1e3a8a;
+  --color-action-hover: #162c69;
+  --color-tint: #eaf0fb;
+  --color-error: #b3261e;
+  --radius-*: initial;
+  --radius-field: 4px;
+  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+}
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-
   body {
-    @apply min-h-screen bg-brand-mist font-sans text-slate-900 antialiased;
-    background-image:
-      radial-gradient(circle at top left, rgba(249, 115, 22, 0.14), transparent 24%),
-      radial-gradient(circle at top right, rgba(30, 58, 138, 0.16), transparent 28%),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 1));
+    @apply bg-white text-text;
   }
 
-  ::selection {
-    @apply bg-brand-coral/20 text-brand-blue;
+  h1 {
+    @apply text-3xl font-bold tracking-tight text-balance sm:text-4xl;
+  }
+
+  h2 {
+    @apply text-2xl font-bold tracking-tight;
+  }
+
+  a {
+    @apply text-action underline underline-offset-2;
+  }
+
+  ::placeholder {
+    @apply text-muted;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-action);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  .section-shell {
-    @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+  .field {
+    @apply block min-h-11 w-full rounded-field border border-field bg-white px-3 py-2;
   }
 
-  .glass-panel {
-    @apply border border-white/70 bg-white/70 backdrop-blur-xl;
+  .field[aria-invalid="true"] {
+    @apply border-error;
   }
 
-  .field-input {
-    @apply h-12 w-full rounded-xl border border-slate-200 bg-white/80 px-4 text-sm text-slate-700 outline-none transition duration-200 placeholder:text-slate-400 focus:border-brand-coral focus:ring-4 focus:ring-brand-coral/15;
+  .button {
+    @apply inline-flex min-h-11 cursor-pointer items-center rounded-field border border-field bg-white px-3 font-medium text-text no-underline hover:bg-tint disabled:cursor-default disabled:border-line disabled:text-muted;
   }
 
-  .field-textarea {
-    @apply min-h-[110px] w-full rounded-xl border border-slate-200 bg-white/80 px-4 py-3 text-sm text-slate-700 outline-none transition duration-200 placeholder:text-slate-400 focus:border-brand-coral focus:ring-4 focus:ring-brand-coral/15;
-  }
-
-  .marquee-track {
-    @apply flex w-max gap-6 animate-marquee;
-  }
-
-  .marquee-track:hover {
-    animation-play-state: paused;
+  .button-main {
+    @apply border-action bg-action text-white hover:bg-action-hover;
   }
 }
