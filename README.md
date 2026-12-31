@@ -83,3 +83,7 @@ React, Vite and Tailwind CSS, without a server.
 - It has no connection to companies with a similar name.
 - It is in English and counts in rupees.
 - Entries stay in one browser and don't move to another device.
+
+## License
+
+[MIT](LICENSE)
