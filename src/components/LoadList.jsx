@@ -1,10 +1,11 @@
+import { onlyDigits } from "../onlyDigits.js";
 import { TRUCK } from "../packing.js";
-import { ITEMS, countOf } from "../request.js";
+import { ITEMS, cleanCount, countOf } from "../request.js";
 
 function describeLoad({ placed, trucks, used }) {
   if (!placed.length) return "The truck is empty";
   if (trucks === null) return "Too many things to count the trucks";
-  if (trucks > 1) return `More than one truck: ${trucks} of ${TRUCK.longest} m`;
+  if (trucks > 1) return `${trucks} trucks of ${TRUCK.longest} m each`;
   return `${used.toFixed(1)} m of the truck`;
 }
 
@@ -32,7 +33,8 @@ export default function LoadList({ move, load, onChange }) {
               max="999"
               placeholder="0"
               value={move.items[id] ?? ""}
-              onChange={(event) => setCount(id, event.target.value)}
+              onBeforeInput={onlyDigits}
+              onChange={(event) => setCount(id, cleanCount(event.target.value))}
             />
             <button type="button" aria-label={`Add one ${one}`} disabled={count >= 999} onClick={() => addTo(id, 1)}>
               +

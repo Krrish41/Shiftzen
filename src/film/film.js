@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { thing } from "./shapes.js";
 import { FLOOR, createTruck } from "./truck.js";
 import { SIZES, TRUCK } from "../packing.js";
-import { WAY, createWorld } from "./world.js";
+import { HOME_EDGE, NAME_Z, WAY, createWorld } from "./world.js";
 
 const clamp = (value, from = 0, to = 1) => Math.min(to, Math.max(from, value));
 const ease = (value, from, to) => { const x = clamp((value - from) / (to - from)); return x * x * (3 - 2 * x); };
@@ -109,12 +109,18 @@ export async function createFilm(canvas, { isStill }) {
       const mesh = new THREE.Mesh(thing(box.id), material);
       mesh.castShadow = mesh.receiveShadow = true;
       truck.load.add(mesh);
-      piece = { mesh, place, turn, order, start: isMoving ? clock + wait : -1e9, landed: false };
+      piece = { mesh, place, turn, order, start: isMoving ? clock + wait : -1e9, landed: !isMoving };
       mesh.visible = false;
       wait += placed.length > 30 ? 0.03 : 0.1;
       pieces.set(box.key, piece);
     });
     ask();
+  }
+
+  // Without motion nothing hangs in the air: everything stands in its place at once.
+  function settle() {
+    for (const piece of pieces.values()) Object.assign(piece, { start: -1e9, landed: true, hit: undefined });
+    bounce = bounceSpeed = 0;
   }
 
   const fly = new THREE.Vector3();
@@ -179,27 +185,52 @@ export async function createFilm(canvas, { isStill }) {
     renderer.setPixelRatio(sharpness);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    isLow = !isTall && height >= 500 && height < 800;
-    world.setLetters(isTall ? "upright" : isLow ? "low" : "wide");
+    isLow = !isTall && height > 600 && (height < 800 || width <= 1250);
+    world.setShape(isTall ? "upright" : isLow ? "low" : "wide");
   }
 
   // Where the camera stands, seen from the middle of the load: position, then the point it looks at, then how far the picture is moved.
   const lerpAll = (a, b, k) => a.map((value, i) => value + (b[i] - value) * k);
-  function lookAt(view, long) {
+  function viewsNow() {
     const views = isTall
       ? { pack: [1.2, 4.6, 27, 0.2, 3.2, 0, 0, 0.285], home: [-1.2, 5.2, 29, -0.4, 4.4, 0, 0, 0.13], road: [9, 3.4, 25, 0.3, 3, 0, 0, -0.02], there: [1.5, 5.2, 29, -0.4, 4.4, 0, 0, 0.13] }
       : { pack: [1.6, 4.4, 21.5, 0.2, 3.7, 0, 0, 0.19], home: [-0.5, 4.2, 23, -0.6, 4.7, 0, -0.03, 0.02], road: [9.5, 2.5, 15.5, 0.2, 2.9, 0, -0.13, 0.05], there: [1.6, 4.4, 23, -0.4, 4.7, 0, 0.03, 0.02] };
-    // On a low laptop screen the list takes more of the height, so the truck stands higher and further away.
+    // On a low laptop screen and on a tablet the list takes more of the height, so the truck stands higher and further away.
     if (isLow) { views.pack[2] = 23; views.pack[7] = 0.22; }
     // On a phone held sideways the load list begins further down.
-    if (height < 500 && !isTall) views.pack[7] = 0.03;
-    const { home, drive, arrive } = view;
+    if (height <= 600 && !isTall) views.pack[7] = 0.03;
+    return views;
+  }
+  // The camera goes back when the truck gets long.
+  const stepBack = (long) => 1 + Math.max(0, long - 3.5) * (isTall ? 0.16 : 0.035);
+  const middleOf = (long) => 0.9 - long / 2;
+
+  // Where the name of a city can be read in full from every point where the page rests: from the wall of the home to the edge of the screen.
+  function roomForName(side, long) {
+    const views = viewsNow();
+    let [left, right] = [-Infinity, Infinity];
+    for (const view of side === "from" ? [views.pack, views.home] : [views.there]) {
+      const eye = middleOf(long) + view[0];
+      const deep = view[2] * stepBack(long);
+      const away = deep - NAME_Z;
+      const reach = away * Math.tan((camera.fov * Math.PI) / 360) * camera.aspect;
+      const middle = eye + ((view[3] - view[0]) * away) / deep + 2 * reach * view[6];
+      const walls = [HOME_EDGE.front, HOME_EDGE.back].map((z) => eye + ((HOME_EDGE.x - eye) * away) / (deep - z));
+      left = Math.max(left, middle - reach * 0.92, Math.max(...walls) + 0.35);
+      right = Math.min(right, middle + reach * 0.92);
+    }
+    return [left, right];
+  }
+
+  function lookAt(view, long) {
+    const views = viewsNow();    const { home, drive, arrive } = view;
     let now = lerpAll(views.pack, views.home, home);
     now = lerpAll(now, views.road, ease(drive, 0.02, 0.26));
     now = lerpAll(now, views.there, Math.max(ease(drive, 0.76, 0.99), arrive));
-    const longer = 1 + Math.max(0, long - 3.5) * (isTall ? 0.1 : 0.035);
-    const x = truck.group.position.x - long / 2 + 0.9;
-    camera.position.set(x + now[0] + pointer.seenX * 1.3, now[1] - pointer.seenY * 0.7, now[2] * longer);
+    const x = truck.group.position.x + middleOf(long);
+    // A narrow picture has no room to give way to the pointer.
+    const give = isTall ? 0 : 1;
+    camera.position.set(x + now[0] + pointer.seenX * 1.3 * give, now[1] - pointer.seenY * 0.7 * give, now[2] * stepBack(long));
     camera.lookAt(x + now[3], now[4], now[5]);
     camera.setViewOffset(width, height, now[6] * width, now[7] * height, width, height);
     camera.updateMatrixWorld();
@@ -258,6 +289,7 @@ export async function createFilm(canvas, { isStill }) {
     movePieces(seconds, unload);
     lightDay(drive);
     lookAt({ home, drive, arrive }, length);
+    for (const side of ["from", "to"]) world.fitName(side, roomForName(side, length));
     sky.position.copy(camera.position);
     renderer.render(scene, camera);
   }
@@ -297,7 +329,7 @@ export async function createFilm(canvas, { isStill }) {
     setLoad,
     setPlace(side, city, floor) { world.setCity(side, city); world.setFloor(side, floor); ask(); },
     setStops(next) { stops = next; ask(); },
-    setMoving(value) { isMoving = value; last = performance.now(); ask(); },
+    setMoving(value) { isMoving = value; if (!isMoving) settle(); last = performance.now(); ask(); },
     setVisible(value) { if (value && !isVisible) last = performance.now(); isVisible = value; ask(); },
   };
 

@@ -6,7 +6,7 @@ import QuoteComparison from "./components/QuoteComparison.jsx";
 import RequestMessage from "./components/RequestMessage.jsx";
 import { packTruck } from "./packing.js";
 import { EMPTY_QUOTES, EXAMPLE_QUOTES } from "./quotes.js";
-import { EMPTY_MOVE, cityOf, describeDate, exampleMove } from "./request.js";
+import { EMPTY_MOVE, cityOf, describeDate, exampleMove, isPast, today } from "./request.js";
 import { useFilm } from "./useFilm.js";
 import { useSaved } from "./useSaved.js";
 
@@ -21,6 +21,12 @@ const QUESTIONS = [
 
 const START = { move: exampleMove(), quotes: EXAMPLE_QUOTES, isExample: true };
 const EMPTY = { move: EMPTY_MOVE, quotes: EMPTY_QUOTES, isExample: false };
+
+function describeDay(date) {
+  if (!date) return "Choose a day";
+  if (isPast(date)) return "This day is over. Choose a later one.";
+  return describeDate(date, { weekday: "long" });
+}
 
 export default function App() {
   const [entries, setEntries] = useSaved("shiftzen", START);
@@ -75,8 +81,17 @@ export default function App() {
           <div className="sign">
             <h2>{cityOf(move.to) || "The new home"}</h2>
             <label htmlFor="date">Day of the move</label>
-            <input id="date" className="field" type="date" value={move.date} onChange={(event) => set("date", event.target.value)} />
-            <p>{move.date ? describeDate(move.date, { weekday: "long" }) : "Choose a day"}</p>
+            <input
+              id="date"
+              className="field"
+              type="date"
+              min={today()}
+              aria-describedby="day"
+              aria-invalid={isPast(move.date)}
+              value={move.date}
+              onChange={(event) => set("date", event.target.value)}
+            />
+            <p id="day">{describeDay(move.date)}</p>
           </div>
         </section>
 

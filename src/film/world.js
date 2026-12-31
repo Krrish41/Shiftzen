@@ -7,6 +7,10 @@ export const WAY = 150;
 export const STOREY = 2.6;
 // The home stands at the left behind the truck, so that the name of the city stays free.
 const HOME = -7.6;
+const HOME_WIDTH = 9.6;
+// The names of the cities stand this far back. HOME_EDGE is the right wall of the home: how far right, front, back.
+export const NAME_Z = -21;
+export const HOME_EDGE = { x: HOME + HOME_WIDTH / 2 + 0.2, front: -7, back: -14.1 };
 const MOST_FLOORS = 9;
 
 // A row of numbers that looks random and is the same on every visit.
@@ -100,7 +104,7 @@ export function createWorld(scene, material) {
     if (homes[side]?.floors === floors) return;
     homes[side]?.meshes.forEach((mesh) => { scene.remove(mesh); mesh.geometry.dispose(); });
     const { x, wall, trim } = styles[side];
-    homes[side] = { floors, meshes: place(buildHouse({ width: 9.6, floors, depth: 7, wall, trim, door: true }), x, -7) };
+    homes[side] = { floors, meshes: place(buildHouse({ width: HOME_WIDTH, floors, depth: 7, wall, trim, door: true }), x, -7) };
   }
   // Where things come out of the house, or go in.
   const windowOf = (side) => new THREE.Vector3(styles[side].x + 3.6, (homes[side].floors - 1) * STOREY + 0.6, -7.2);
@@ -171,7 +175,8 @@ export function createWorld(scene, material) {
     const canvas = Object.assign(document.createElement("canvas"), { width: 2048, height: 512 });
     const c = canvas.getContext("2d");
     c.font = '800 400px "Baloo 2 Variable"';
-    const size = Math.min(400, (400 * 1320) / Math.max(1, c.measureText(city).width));
+    const wide = Math.max(1, c.measureText(city).width);
+    const size = Math.min(400, (400 * 1320) / wide);
     c.font = `800 ${size}px "Baloo 2 Variable"`;
     c.textAlign = "center";
     c.fillStyle = "#ffffff";
@@ -187,22 +192,26 @@ export function createWorld(scene, material) {
       group.add(mesh);
     }
     scene.add(group);
-    letters[side] = { city, group, texture };
-    placeLetters();
+    letters[side] = { city, group, texture, width: (Math.min(wide, 1320) / 2048) * 26 };
   }
   // How far to the side, how high and how large the names stand, by the shape of the screen.
   const nameSpots = { wide: [5.9, 6.9, 1], low: [6.2, 6.6, 0.85], upright: [0.7, 4.9, 0.45] };
   let nameSpot = nameSpots.wide;
-  function placeLetters() {
-    for (const [side, { group }] of Object.entries(letters)) {
-      group.position.set((side === "from" ? 0 : WAY) + nameSpot[0], nameSpot[1], -21);
-      group.scale.setScalar(nameSpot[2]);
-    }
+  // Keeps a name between the wall of the home and the edge of the screen: it moves to the left first, then it shrinks.
+  function fitName(side, [left, right]) {
+    if (!letters[side]) return;
+    const { group, width } = letters[side];
+    const [middle, y, most] = nameSpot;
+    const size = Math.min(most, Math.max(0.1, right - left) / width);
+    const half = (width * size) / 2;
+    const x = Math.max(left + half, Math.min(middle, right - half));
+    // The letters keep their line when they get smaller.
+    group.position.set((side === "from" ? 0 : WAY) + x, y - 1.83 * (most - size), NAME_Z);
+    group.scale.setScalar(size);
   }
-
   return {
     setFloor, setCity, windowOf,
-    setLetters(shape) { nameSpot = nameSpots[shape]; placeLetters(); },
+    setShape(shape) { nameSpot = nameSpots[shape]; }, fitName,
     setNight(share) { paneLook.emissiveIntensity = share * 1.5; stallLight.intensity = share * 60; bulb.visible = share > 0.05; },
   };
 }

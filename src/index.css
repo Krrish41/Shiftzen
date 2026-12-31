@@ -203,7 +203,7 @@ footer a:focus-visible { outline-color: var(--marigold); }
 }
 
 /* On a phone held sideways the first view belongs to the truck. */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 600px) {
   .pack { padding-top: 88vh; }
   .no-film .pack { padding-top: 0; }
   .no-film .plan { height: 88vh; }
@@ -215,8 +215,9 @@ footer a:focus-visible { outline-color: var(--marigold); }
   .floor { margin-top: 0.5rem; }
 }
 
-/* On a low laptop screen the list moves closer together, so that the whole truck stays in view. */
-@media (orientation: landscape) and (min-width: 901px) and (min-height: 501px) and (max-height: 799px) {
+/* On a low laptop screen and on a tablet held sideways the list moves closer together, so that the whole truck stays in view. */
+@media (orientation: landscape) and (min-width: 901px) and (min-height: 601px) and (max-height: 799px),
+  (orientation: landscape) and (min-width: 901px) and (max-width: 1250px) and (min-height: 601px) {
   .board { grid-template-columns: minmax(16rem, 21rem) 1fr; gap: 1rem 2.5rem; padding: 0.9rem var(--edge) 1rem; }
   .things { gap: 0.25rem 1.25rem; }
   .thing label { padding-right: 0.35rem; }
@@ -224,6 +225,16 @@ footer a:focus-visible { outline-color: var(--marigold); }
   .thing button { height: 44px; }
 }
 
+/* On the tablet the introduction stands above the list, which then has room for four columns. */
+@media (orientation: landscape) and (min-width: 901px) and (max-width: 1250px) and (min-height: 601px) {
+  .board { grid-template-columns: 1fr; gap: 0.5rem; }
+  .board h1 { font-size: 1.5rem; }
+  .intro { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .intro > p { grid-column: 1 / -1; margin: 0; }
+  .empty { grid-area: 1 / 2; margin: 0; }
+  .empty p { max-width: 11.5rem; }
+  .thing label { font-size: var(--small); }
+}
 @media (max-width: 420px) {
   header { inset: 0.75rem 0.75rem auto; }
   .name { padding: 0.25rem 0.5rem 0; font-size: 1.125rem; }

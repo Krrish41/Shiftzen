@@ -149,7 +149,7 @@ describe("the page", { concurrency: 2 }, () => {
     assert.equal(await button("Remove one sofa").isDisabled(), true);
 
     await page.getByLabel("Cars").fill("2");
-    assert.match(await volume.innerText(), /More than one truck: 2 of 6 m$/);
+    assert.match(await volume.innerText(), /2 trucks of 6 m each$/);
     await button("Empty all fields").click();
     assert.match(await volume.innerText(), /^0\.0 m³\s+The truck is empty$/);
   });
@@ -162,6 +162,32 @@ describe("the page", { concurrency: 2 }, () => {
     assert.equal(await page.locator("#item-sofa").inputValue(), "2");
     assert.equal(await page.locator("#item-desk").inputValue(), "1");
     assert.equal(await page.locator("#fromFloor").inputValue(), "5");
+  });
+
+  pageTest("the fields show the numbers that count", async (page) => {
+    const cartons = page.getByLabel("Cartons");
+    const floor = page.getByLabel("Floor, from");
+    for (const field of [cartons, floor]) {
+      await field.fill("");
+      await field.pressSequentially("-4e.");
+      assert.equal(await field.inputValue(), "4");
+    }
+    // A value that comes in without the keyboard.
+    await cartons.evaluate((field) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "1.5");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    assert.equal(await cartons.inputValue(), "1");
+    assert.match(await page.locator("#message").textContent(), /\(floor 4, no lift\)[^]*- 1 carton\n/);
+  });
+
+  pageTest("a day that is over is refused", async (page, button) => {
+    await page.getByLabel("Day of the move").fill("2020-05-05");
+    assert.match(await page.locator(".sign").innerText(), /This day is over/);
+    await button("Copy").click();
+    assert.equal(await page.getByText("The day of the move is over. Choose a later one.").isVisible(), true);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "date");
+    assert.doesNotMatch(await page.locator("#message").textContent(), /2020/);
   });
 
   pageTest("the day and the city stand on the road sign", async (page) => {
@@ -178,6 +204,20 @@ describe("the page", { concurrency: 2 }, () => {
     await button("Play").click();
     await goTo(page, ".road");
     assert.equal(await isMoving(page), true);
+  }, { needsFilm: true });
+
+  pageTest("a stopped picture shows the finished load at once", async (page, button) => {
+    const cut = { clip: { x: 0, y: 70, width: 1280, height: 460 } };
+    // With the keyboard, because the picture gives way to the pointer.
+    await button("Pause").press("Enter");
+    for (const name of ["Cartons", "Beds", "Sofas"]) await page.getByLabel(name).fill("3");
+    await page.waitForTimeout(300);
+    const atOnce = (await page.screenshot(cut)).toString("base64");
+    await button("Play").press("Enter");
+    await page.waitForTimeout(6000);
+    await button("Pause").press("Enter");
+    await page.waitForTimeout(300);
+    assert.equal((await page.screenshot(cut)).toString("base64") === atOnce, true);
   }, { needsFilm: true });
 
   pageTest("with reduced motion the load is there at once and nothing moves", async (page, button) => {

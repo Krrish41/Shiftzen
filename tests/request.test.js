@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EMPTY_MOVE, findGap, writeRequest } from "../src/request.js";
+import { EMPTY_MOVE, cleanCount, cleanFloor, findGap, today, writeRequest } from "../src/request.js";
 
 const move = {
   ...EMPTY_MOVE,
@@ -49,6 +49,20 @@ test("the first gap is named, from top to bottom", () => {
   assert.equal(findGap({ ...move, date: "" }).field, "date");
   assert.equal(findGap({ ...move, items: { sofa: "0", bed: "-2" }, notes: "" }).field, "item-bed");
   assert.equal(findGap(move), null);
+});
+
+test("only whole numbers from 0 count, in the fields and in the message", () => {
+  assert.deepEqual(["", "0", "-5", "1.5", "12", "5000", "x"].map(cleanCount), ["", "0", "0", "1", "12", "999", "0"]);
+  assert.deepEqual(["", "2.5", "-3", "150"].map(cleanFloor), ["", "2", "0", "99"]);
+  const text = writeRequest({ ...move, fromFloor: "2.5", toFloor: "-3", items: { carton: "1.5", bed: "-5" } });
+  assert.match(text, /Bangalore \(floor 2, no lift\)\nTo: Kothrud, Pune \(ground floor\)/);
+  assert.match(text, /To move:\n- 1 carton\n\n/);
+});
+
+test("a day that is over is a gap, today is not", () => {
+  assert.equal(findGap({ ...move, date: "2020-05-05" }).field, "date");
+  assert.match(writeRequest({ ...move, date: "2020-05-05" }), /\nDate: \.\.\.\n/);
+  assert.equal(findGap({ ...move, date: today() }), null);
 });
 
 test("a move with only a note is complete and has no empty list", () => {

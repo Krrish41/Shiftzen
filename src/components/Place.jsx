@@ -1,9 +1,11 @@
+import { onlyDigits } from "../onlyDigits.js";
+import { cleanFloor, floorOf } from "../request.js";
+
 export default function Place({ title, side, move, set }) {
   const floor = `${side}Floor`;
   const lift = `${side}Lift`;
-  const read = (value) => Math.max(0, Math.trunc(Number(value)) || 0);
-  const count = read(move[floor]);
-  const climb = (step) => set(floor, (now) => String(Math.min(99, Math.max(0, read(now) + step))));
+  const count = floorOf(move[floor]);
+  const climb = (step) => set(floor, (now) => String(floorOf(floorOf(now) + step)));
   const name = title.toLowerCase();
   return (
     <div className="place">
@@ -27,7 +29,8 @@ export default function Place({ title, side, move, set }) {
           max="99"
           aria-label={`Floor, ${name}`}
           value={move[floor]}
-          onChange={(event) => set(floor, event.target.value)}
+          onBeforeInput={onlyDigits}
+          onChange={(event) => set(floor, cleanFloor(event.target.value))}
         />
         <button type="button" aria-label={`One floor up, ${name}`} disabled={count >= 99} onClick={() => climb(1)}>+</button>
         <label className="lift">

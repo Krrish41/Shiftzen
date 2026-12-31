@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { cityOf } from "./request.js";
-
-const floorOf = (text) => Math.max(0, Math.trunc(Number(text)) || 0);
+import { cityOf, floorOf } from "./request.js";
 
 // Starts the 3D picture behind the page and tells it about every change. Without fast WebGL the page works without it.
 export function useFilm(canvas, move, load) {

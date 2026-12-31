@@ -9,7 +9,7 @@ export default function RequestMessage({ move }) {
   // Returns true if the message is complete. Otherwise it says what is missing and goes there.
   function isReady() {
     if (!gap) return true;
-    setStatus({ text: gap.message, gap: gap.field });
+    setStatus({ text: gap.message, isGap: true });
     document.getElementById(gap.field).focus();
     return false;
   }
@@ -29,7 +29,7 @@ export default function RequestMessage({ move }) {
   }
 
   // A note about an older state of the form would be wrong, so it goes away with the next change.
-  const isCurrent = status && (status.gap ? status.gap === gap?.field : status.message === text);
+  const isCurrent = status && (status.isGap ? status.text === gap?.message : status.message === text);
 
   return (
     <section aria-labelledby="message-title" className="message">
@@ -60,7 +60,7 @@ export default function RequestMessage({ move }) {
           E-mail
         </a>
       </div>
-      <p role="status" className={status?.gap ? "is-wrong" : undefined}>
+      <p role="status" className={status?.isGap ? "is-wrong" : undefined}>
         {isCurrent && status.text}
       </p>
     </section>

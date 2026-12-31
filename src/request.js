@@ -39,16 +39,28 @@ export function exampleMove() {
     to: "Kothrud, Pune",
     toFloor: "2",
     toLift: true,
-    // Swedish writes a date as 2027-01-30, which is what a date field needs.
-    date: day.toLocaleDateString("sv-SE"),
+    date: asField(day),
     items: { bed: "2", wardrobe: "1", fridge: "1", carton: "14" },
   };
 }
 
-export const countOf = (move, id) => Math.max(0, Math.trunc(Number(move.items[id])) || 0);
+// Whole numbers from 0 up to the most that a field takes. "-5" counts as 0 and "1.5" as 1.
+const MOST = { things: 999, floor: 99 };
+const readWhole = (text, most) => Math.min(most, Math.max(0, Math.trunc(Number(text)) || 0));
+export const countOf = (move, id) => readWhole(move.items[id], MOST.things);
+export const floorOf = (text) => readWhole(text, MOST.floor);
+
+// What a field shows is what counts. An empty field stays empty.
+export const cleanCount = (text) => (text === "" ? "" : String(readWhole(text, MOST.things)));
+export const cleanFloor = (text) => (text === "" ? "" : String(floorOf(text)));
+
+// Swedish writes a date as 2027-01-30, which is what a date field needs.
+const asField = (day) => day.toLocaleDateString("sv-SE");
+export const today = () => asField(new Date());
+export const isPast = (date) => date !== "" && date < today();
 
 function describePlace(place, floor, lift) {
-  const level = Number(floor) === 0 ? "ground floor" : `floor ${floor}, ${lift ? "with a lift" : "no lift"}`;
+  const level = floorOf(floor) === 0 ? "ground floor" : `floor ${floorOf(floor)}, ${lift ? "with a lift" : "no lift"}`;
   return `${place.trim() || "..."} (${level})`;
 }
 
@@ -78,6 +90,7 @@ export function findGap(move) {
   if (!move.from.trim()) return { field: "from", message: "Enter where the move starts." };
   if (!move.to.trim()) return { field: "to", message: "Enter where the move goes." };
   if (!move.date) return { field: "date", message: "Choose the day of the move." };
+  if (isPast(move.date)) return { field: "date", message: "The day of the move is over. Choose a later one." };
   if (listItems(move).length === 0 && !move.notes.trim()) {
     return { field: "item-bed", message: "Enter how many of at least one thing you want to move." };
   }
@@ -91,7 +104,7 @@ export function writeRequest(move) {
     "",
     `From: ${describePlace(move.from, move.fromFloor, move.fromLift)}`,
     `To: ${describePlace(move.to, move.toFloor, move.toLift)}`,
-    `Date: ${describeDate(move.date)}`,
+    `Date: ${describeDate(isPast(move.date) ? "" : move.date)}`,
     "",
   ];
   if (items.length) lines.push("To move:", ...items.map((item) => `- ${item}`), "");
