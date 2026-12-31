@@ -37,26 +37,32 @@ export function exampleMove() {
     from: "Indiranagar, Bangalore",
     fromFloor: "3",
     to: "Kothrud, Pune",
+    toFloor: "2",
+    toLift: true,
     // Swedish writes a date as 2027-01-30, which is what a date field needs.
     date: day.toLocaleDateString("sv-SE"),
     items: { bed: "2", wardrobe: "1", fridge: "1", carton: "14" },
   };
 }
 
-const countOf =(move, id) => Math.trunc(Number(move.items[id])) || 0;
+export const countOf = (move, id) => Math.max(0, Math.trunc(Number(move.items[id])) || 0);
 
 function describePlace(place, floor, lift) {
   const level = Number(floor) === 0 ? "ground floor" : `floor ${floor}, ${lift ? "with a lift" : "no lift"}`;
   return `${place.trim() || "..."} (${level})`;
 }
 
-function describeDate(date) {
+// "Kothrud, Pune" is in Pune.
+export const cityOf = (place) => place.split(",").at(-1).trim();
+
+export function describeDate(date, extra) {
   if (!date) return "...";
   const [year, month, day] = date.split("-").map(Number);
   return new Date(year, month - 1, day).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
     year: "numeric",
+    ...extra,
   });
 }
 

@@ -1,8 +1,13 @@
-import MoveForm from "./components/MoveForm.jsx";
+import { useMemo, useRef } from "react";
+import LoadList from "./components/LoadList.jsx";
+import LoadPlan from "./components/LoadPlan.jsx";
+import Place from "./components/Place.jsx";
 import QuoteComparison from "./components/QuoteComparison.jsx";
 import RequestMessage from "./components/RequestMessage.jsx";
+import { packTruck } from "./packing.js";
 import { EMPTY_QUOTES, EXAMPLE_QUOTES } from "./quotes.js";
-import { EMPTY_MOVE, exampleMove } from "./request.js";
+import { EMPTY_MOVE, cityOf, describeDate, exampleMove } from "./request.js";
+import { useFilm } from "./useFilm.js";
 import { useSaved } from "./useSaved.js";
 
 const QUESTIONS = [
@@ -19,61 +24,99 @@ const EMPTY = { move: EMPTY_MOVE, quotes: EMPTY_QUOTES, isExample: false };
 
 export default function App() {
   const [entries, setEntries] = useSaved("shiftzen", START);
+  const { move, quotes, isExample } = entries;
+  const setMove = (next) => setEntries({ ...entries, move: next });
+  const set = (field, value) => setMove({ ...move, [field]: value });
+  const load = useMemo(() => packTruck({ items: move.items }), [move.items]);
+  const canvas = useRef(null);
+  const film = useFilm(canvas, move, load);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-1 border-b border-line py-4">
-        <a href="./" className="text-lg font-bold text-text no-underline">
-          ShiftZen
-        </a>
-        <nav aria-label="Sections" className="flex gap-5">
-          <a href="#request">Request</a>
+    <>
+      <canvas id="film" ref={canvas} aria-hidden="true" />
+      <header>
+        <a href="./" className="name">ShiftZen</a>
+        <nav aria-label="Sections">
+          <a href="#request">Message</a>
           <a href="#quotes">Quotes</a>
-          <a href="#questions">Questions</a>
+          {film.isOn && (
+            <button type="button" onClick={film.toggle}>{film.isMoving ? "Pause" : "Play"}</button>
+          )}
         </nav>
       </header>
 
       <main>
-        <section id="request" className="pt-10 pb-14">
-          <h1>Write your move down once, ask every mover the same</h1>
-          <p className="mt-3 max-w-2xl text-lg">
-            Fill in both places and the list. You get one message to send to as many packers and
-            movers as you like, so that their quotes answer the same question.
-          </p>
-          <p className="mt-3 max-w-2xl">
-            This is a demo project, not a moving company. The page sends nothing to anyone. What you
-            type stays in this browser.
-          </p>
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button type="button" className="button" onClick={() => setEntries(EMPTY)}>
-              Empty all fields
-            </button>
-            {entries.isExample && <p>The page starts with an example. Its movers and prices are made up.</p>}
-          </div>
-          <div className="mt-6 grid items-start gap-8 lg:grid-cols-[3fr_2fr]">
-            <MoveForm move={entries.move} onChange={(move) => setEntries({ ...entries, move })} />
-            <RequestMessage move={entries.move} />
+        <section className="pack" id="things">
+          {film.isOff && <LoadPlan load={load} />}
+          <div className="board">
+            <div className="intro">
+              <h1>Write your move down once, ask every mover the same</h1>
+              <p>
+                This is a demo project, not a moving company. The page sends nothing to anyone. What you type
+                stays in this browser.
+              </p>
+              <div className="empty">
+                <button type="button" className="button" onClick={() => setEntries(EMPTY)}>Empty all fields</button>
+                {isExample && <p>The page starts with an example. Its movers and prices are made up.</p>}
+              </div>
+            </div>
+            <LoadList move={move} load={load} onChange={setMove} />
           </div>
         </section>
 
-        <section id="quotes" className="border-t border-line py-14">
-          <QuoteComparison quotes={entries.quotes} onChange={(quotes) => setEntries({ ...entries, quotes })} />
+        <section className="stop from" id="leave">
+          <Place title="From" side="from" move={move} set={set} />
         </section>
 
-        <section id="questions" className="border-t border-line py-14">
+        <section className="road">
+          <div className="sign">
+            <h2>{cityOf(move.to) || "The new home"}</h2>
+            <label htmlFor="date">Day of the move</label>
+            <input id="date" className="field" type="date" value={move.date} onChange={(event) => set("date", event.target.value)} />
+            <p>{move.date ? describeDate(move.date, { weekday: "long" }) : "Choose a day"}</p>
+          </div>
+        </section>
+
+        <section className="stop to" id="arrive">
+          <Place title="To" side="to" move={move} set={set} />
+        </section>
+
+        <section className="request" id="request">
+          <div className="extra">
+            <h2>One message for every mover</h2>
+            <p>Send it to as many packers and movers as you like. Their quotes then answer the same question.</p>
+            <label htmlFor="notes">Anything the movers should know</label>
+            <textarea
+              id="notes"
+              className="field"
+              rows="4"
+              maxLength={600}
+              placeholder="Fragile or heavy things, narrow stairs, times when trucks may not enter"
+              value={move.notes}
+              onChange={(event) => set("notes", event.target.value)}
+            />
+            <label htmlFor="name">Your name (optional)</label>
+            <input id="name" className="field" autoComplete="name" maxLength={80} value={move.name} onChange={(event) => set("name", event.target.value)} />
+          </div>
+          <RequestMessage move={move} />
+        </section>
+
+        <section className="quotes" id="quotes">
+          <QuoteComparison quotes={quotes} onChange={(next) => setEntries({ ...entries, quotes: next })} />
+        </section>
+
+        <section className="questions" id="questions">
           <h2>Ask this before you pay anything</h2>
-          <ul className="mt-4 max-w-2xl list-disc space-y-2 pl-5">
-            {QUESTIONS.map((question) => (
-              <li key={question}>{question}</li>
-            ))}
+          <ul>
+            {QUESTIONS.map((question) => <li key={question}>{question}</li>)}
           </ul>
         </section>
       </main>
 
-      <footer className="flex justify-between gap-4 border-t border-line py-6 text-muted">
+      <footer>
         <p>ShiftZen</p>
         <a href="https://github.com/Krrish41/Shiftzen">Code on GitHub</a>
       </footer>
-    </div>
+    </>
   );
 }

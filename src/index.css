@@ -1,62 +1,222 @@
-@import "tailwindcss";
-
-@theme {
-  --color-*: initial;
-  --color-white: #ffffff;
-  --color-text: #1b2433;
-  --color-muted: #556074;
-  --color-line: #c9d0db;
-  --color-field: #7a8699;
-  --color-action: #1e3a8a;
-  --color-action-hover: #162c69;
-  --color-tint: #eaf0fb;
-  --color-error: #b3261e;
-  --radius-*: initial;
-  --radius-field: 4px;
-  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+@font-face {
+  font-family: "Baloo 2 Variable";
+  src: url("@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Mukta;
+  src: url("@fontsource/mukta/files/mukta-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Mukta;
+  src: url("@fontsource/mukta/files/mukta-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
 }
 
-@layer base {
-  body {
-    @apply bg-white text-text;
-  }
-
-  h1 {
-    @apply text-3xl font-bold tracking-tight text-balance sm:text-4xl;
-  }
-
-  h2 {
-    @apply text-2xl font-bold tracking-tight;
-  }
-
-  a {
-    @apply text-action underline underline-offset-2;
-  }
-
-  ::placeholder {
-    @apply text-muted;
-  }
-
-  :focus-visible {
-    outline: 3px solid var(--color-action);
-    outline-offset: 2px;
-  }
+:root {
+  --marigold: #ffc21a;
+  --ink: #17130f;
+  --click: #1433b8;
+  --click-dark: #0d2486;
+  --error: #a3180b;
+  --sign: #0b5c3b;
+  --small: 0.9375rem;
+  --normal: 1.0625rem;
+  --large: 1.375rem;
+  --edge: clamp(1rem, 4vw, 3.5rem);
+  --display: "Baloo 2 Variable", system-ui, sans-serif;
 }
 
-@layer components {
-  .field {
-    @apply block min-h-11 w-full rounded-field border border-field bg-white px-3 py-2;
-  }
+*, *::before, *::after { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: #fff; color: var(--ink); font: 400 var(--normal)/1.5 Mukta, system-ui, sans-serif; }
+h1, h2, .title { font: 700 clamp(2.25rem, 5vw, 4.5rem)/1 var(--display); letter-spacing: -0.02em; text-wrap: balance; }
+input, button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--click); }
+:focus-visible { outline: 3px solid var(--click); outline-offset: 2px; }
+::placeholder { color: #5f5850; opacity: 1; }
 
-  .field[aria-invalid="true"] {
-    @apply border-error;
-  }
+/* The 3D picture stands still behind the page. */
+#film { position: fixed; inset: 0; z-index: -1; display: block; width: 100%; height: 100vh; background: linear-gradient(#5aa9d6, #ffe1a6 62%, #b6a062 62%); }
 
-  .button {
-    @apply inline-flex min-h-11 cursor-pointer items-center rounded-field border border-field bg-white px-3 font-medium text-text no-underline hover:bg-tint disabled:cursor-default disabled:border-line disabled:text-muted;
-  }
+header { position: fixed; z-index: 5; inset: 0.75rem var(--edge) auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+header a, header button { pointer-events: auto; }
+.name { padding: 0.25rem 0.9rem 0; border-radius: 10px; background: var(--ink); color: #fff; font: 700 1.5rem/2.5rem var(--display); text-decoration: none; }
+nav { display: flex; border-radius: 10px; background: #fff; }
+nav a, nav button { min-height: 44px; padding: 0 0.9rem; border: 0; border-radius: 10px; background: none; color: var(--click); font-weight: 700; line-height: 44px; text-decoration: none; }
+nav a:hover, nav button:hover { background: #e4e9ff; }
+nav button { min-width: 4.6rem; }
 
-  .button-main {
-    @apply border-action bg-action text-white hover:bg-action-hover;
-  }
+.field, .thing input, .floor input[type="number"] { min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+.field { display: block; width: 100%; padding: 0.5rem 0.75rem; }
+.field[aria-invalid="true"] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+input[type="number"] { appearance: textfield; text-align: center; }
+input[type="number"]::-webkit-inner-spin-button { display: none; }
+input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--click); }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0.25rem 1.1rem;
+  border: 2px solid var(--click);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--click);
+  font-weight: 700;
+  text-decoration: none;
+}
+.button:hover { background: #e4e9ff; }
+.button:active { transform: translateY(1px); }
+.button-main { background: var(--click); color: #fff; }
+.button-main:hover { background: var(--click-dark); }
+.button:disabled { border-color: #6d675f; background: none; color: #5a544d; cursor: default; }
+
+/* 1. The load list is a painted board under the truck. */
+.pack { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100vh; }
+.board { display: grid; grid-template-columns: minmax(17rem, 25rem) 1fr; gap: 1.25rem clamp(1.5rem, 4vw, 4rem); padding: 1.25rem var(--edge) 1.5rem; border-top: 8px solid #e2391b; background: var(--marigold); }
+.board h1 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); }
+.intro p { margin-top: 0.6rem; font-size: var(--small); line-height: 1.4; }
+.empty { display: flex; align-items: center; gap: 1rem; margin-top: 0.75rem; }
+.empty .button { flex: none; }
+.empty p { margin: 0; }
+.things { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.5rem 1.5rem; align-content: center; }
+.thing { display: grid; grid-template-columns: 1fr 44px 3rem 44px; align-items: center; }
+.thing label { font-weight: 700; line-height: 1.1; }
+.thing label::first-letter { text-transform: uppercase; }
+.thing input, .floor input[type="number"] { width: 3rem; padding: 0; border-radius: 0; font-weight: 700; }
+.thing button, .floor button { width: 44px; height: 48px; padding: 0; border: 0; background: var(--click); color: #fff; font-size: 1.5rem; font-weight: 700; line-height: 1; }
+.thing button:first-of-type, .floor button:first-of-type { border-radius: 8px 0 0 8px; }
+.thing button:last-of-type, .floor button:last-of-type { border-radius: 0 8px 8px 0; }
+.thing button:hover, .floor button:hover { background: var(--click-dark); }
+.thing button:disabled, .floor button:disabled { background: #e3a90f; color: #7a5a06; cursor: default; }
+#volume { display: flex; flex-direction: column; justify-content: center; }
+#volume strong { font: 700 2.25rem/1 var(--display); }
+#volume span { font-size: var(--small); line-height: 1.2; }
+
+/* 2. to 4. Signs along the way. */
+.stop { height: 150vh; }
+.to { height: 260vh; }
+.place, .sign { position: sticky; top: 24vh; width: min(27rem, 100vw - 2 * var(--edge)); margin: 0 var(--edge); padding: 1.5rem; border-radius: 16px; }
+.place { top: 53vh; background: var(--marigold); }
+.to .place { margin-left: auto; }
+.place .title { display: block; font-size: clamp(3.5rem, 7vw, 6rem); }
+.place .field { margin-top: 0.5rem; font-size: var(--large); font-weight: 700; }
+.floor { display: flex; align-items: center; margin-top: 1rem; }
+.floor > label:first-child { margin-right: 0.75rem; font-weight: 700; }
+.lift { display: flex; align-items: center; gap: 0.5rem; min-height: 48px; margin-left: auto; font-weight: 700; }
+.road { height: 260vh; padding: 40vh 0 75vh; }
+.sign { padding: 2rem; background: var(--sign); box-shadow: inset 0 0 0 5px var(--sign), inset 0 0 0 8px #fff; color: #fff; }
+.sign h2 { overflow-wrap: anywhere; }
+.sign label { display: block; margin-top: 1rem; font-weight: 700; }
+.sign .field { margin-top: 0.25rem; color: var(--ink); }
+.sign p { margin-top: 0.75rem; font-size: var(--large); font-weight: 700; }
+.sign :focus-visible { outline-color: #fff; }
+
+/* 5. The message. */
+.request { display: grid; grid-template-columns: 1fr 1.15fr; background: #fff; }
+.extra { padding: 6rem clamp(1.5rem, 5vw, 5rem) 4rem var(--edge); }
+.extra p { max-width: 34rem; margin-top: 1.25rem; font-size: var(--large); line-height: 1.4; }
+.extra label { display: block; margin: 1.75rem 0 0.35rem; font-weight: 700; }
+.message { padding: 6rem var(--edge) 4rem clamp(1.5rem, 5vw, 5rem); background: #dcecf5; }
+.message h2 { font-size: var(--large); letter-spacing: 0; }
+#message { max-width: 40rem; margin-top: 1rem; font-size: 1.25rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.send { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; max-width: 30rem; margin-top: 1.5rem; }
+.send .button { padding: 0.25rem 0.4rem; }
+.message [role="status"] { min-height: 1.6rem; margin-top: 0.75rem; font-weight: 700; }
+.is-wrong { color: var(--error); }
+
+/* 6. The quotes. The bars show the parts of each price at the same scale. */
+.quotes { padding: 6rem var(--edge); background: var(--marigold); }
+.quotes > p { max-width: 38rem; margin-top: 1.25rem; font-size: var(--large); line-height: 1.4; }
+.quote { min-width: 0; margin-top: 3rem; padding: 0; border: 0; }
+.quote legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.costs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.75rem; align-items: end; }
+.costs label { display: block; font-size: var(--small); font-weight: 700; line-height: 1.2; }
+.costs i { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.35rem; border-radius: 3px; vertical-align: -1px; }
+.costs .field { margin-top: 0.3rem; font-size: var(--normal); }
+.costs label:not(:first-child) .field { text-align: right; }
+.bar { display: flex; height: 4.5rem; margin-top: 0.75rem; border-radius: 8px; overflow: hidden; background: rgb(23 19 15 / 0.12); }
+.bar span { height: 100%; }
+.result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; margin-top: 0.5rem; }
+.result output { font: 700 clamp(1.375rem, 2.6vw, 2.25rem)/1.15 var(--display); }
+.result .button { max-width: 100%; overflow-wrap: anywhere; }
+.quotes > .button { margin-top: 2.5rem; }
+
+/* 7. The questions. */
+.questions, footer { background: var(--ink); color: #fff6e2; }
+.questions { padding: 6rem var(--edge) 5rem; }
+.questions ul { max-width: 60rem; margin-top: 2.5rem; padding: 0; list-style: none; }
+.questions li { padding: 1rem 0; font: 500 clamp(1.375rem, 2.6vw, 2.25rem)/1.2 var(--display); }
+footer { display: flex; justify-content: space-between; align-items: center; padding: 1rem var(--edge); font-size: var(--small); }
+footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--marigold); }
+footer a:focus-visible { outline-color: var(--marigold); }
+
+/* Without the 3D picture: the truck as a drawing, and the signs one after the other. */
+.no-film #film { display: none; }
+.no-film .pack { background: linear-gradient(#8fcbea, #ffe9bd); }
+.plan { flex: none; width: 100%; height: 56vh; padding: 5rem var(--edge) 0; }
+.no-film .stop, .no-film .road { height: auto; padding: 4rem 0; background: #dcecf5; }
+.no-film .road { background: #12283f; }
+.no-film .place, .no-film .sign { position: static; }
+.no-film .stop { display: block; }
+
+@media (orientation: portrait), (max-width: 900px) {
+  .board { grid-template-columns: 1fr; padding-top: 1rem; }
+  .request { grid-template-columns: 1fr; }
+  .extra, .message { padding: 4rem var(--edge) 3rem; }
+  .costs { grid-template-columns: 1fr 1fr; }
+  .quotes, .questions { padding-top: 4rem; padding-bottom: 4rem; }
+}
+
+@media (orientation: portrait) and (max-width: 600px) {
+  .pack { padding-top: 44vh; }
+  .no-film .pack { padding-top: 0; }
+  .board { display: flex; flex-direction: column; gap: 0.75rem; }
+  .things { grid-template-columns: 1fr 1fr; gap: 0.4rem 0.75rem; }
+  .intro { display: contents; }
+  .intro > p, .empty { order: 1; margin: 0; }
+  .thing { grid-template-columns: 44px 1fr 44px; }
+  .thing label { grid-column: 1 / -1; font-size: var(--small); }
+  .thing input { width: 100%; }
+  #volume { grid-column: 1 / -1; order: -1; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 0.75rem; }
+  .place { padding: 1.1rem; }
+  .place .title { font-size: 3rem; }
+  .sign { padding: 1.5rem; }
+}
+
+/* On an upright screen the signs stand above or below the truck. */
+@media (orientation: portrait) {
+  .stop { display: flex; align-items: flex-end; }
+  .place { top: auto; bottom: 1rem; }
+  .sign { top: 5rem; }
+}
+
+/* On a phone held sideways the first view belongs to the truck. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .pack { padding-top: 88vh; }
+  .no-film .pack { padding-top: 0; }
+  .no-film .plan { height: 88vh; }
+  .place, .sign { top: 4.5rem; width: 19rem; padding: 0.9rem; }
+  .place .title { font-size: 2rem; }
+  .sign h2 { font-size: 2rem; }
+  .sign { padding: 1.25rem; }
+  .sign label { margin-top: 0.4rem; }
+  .floor { margin-top: 0.5rem; }
+}
+
+@media (max-width: 420px) {
+  header { inset: 0.75rem 0.75rem auto; }
+  .name { padding: 0.25rem 0.5rem 0; font-size: 1.125rem; }
+  nav a, nav button { padding: 0 0.4rem; font-size: var(--small); }
+  nav button { min-width: 3.4rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

@@ -1,7 +1,7 @@
 {
   "name": "shiftzen",
   "private": true,
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Write one moving request for all movers and compare their quotes",
   "license": "MIT",
   "type": "module",
@@ -9,22 +9,23 @@
     "dev": "vite --port 5322",
     "build": "vite build",
     "preview": "vite preview --port 5323",
-    "test": "node --test tests/request.test.js tests/quotes.test.js",
+    "test": "node --test tests/request.test.js tests/quotes.test.js tests/packing.test.js",
     "test:page": "node --test tests/page.test.js"
   },
   "engines": {
     "node": ">=22.12"
   },
   "dependencies": {
+    "@fontsource-variable/baloo-2": "6.0.2",
+    "@fontsource/mukta": "6.0.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "0.188.0"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-react": "6.4.0",
     "axe-core": "4.14.1",
     "playwright-core": "1.66.1",
-    "tailwindcss": "4.3.5",
     "vite": "8.4.6"
   }
 }

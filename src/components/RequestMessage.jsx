@@ -32,19 +32,19 @@ export default function RequestMessage({ move }) {
   const isCurrent = status && (status.gap ? status.gap === gap?.field : status.message === text);
 
   return (
-    <section aria-labelledby="message-title" className="lg:sticky lg:top-6">
-      <h2 id="message-title" className="text-lg">
+    <section aria-labelledby="message-title" className="message">
+      <h2 id="message-title">
         Your message
       </h2>
-      <p id="message" className="mt-3 bg-tint p-4 wrap-anywhere whitespace-pre-wrap">
+      <p id="message">
         {text}
       </p>
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <button type="button" className="button button-main justify-center px-2" onClick={copyMessage}>
+      <div className="send">
+        <button type="button" className="button button-main" onClick={copyMessage}>
           Copy
         </button>
         <a
-          className="button justify-center px-2"
+          className="button"
           href={`https://wa.me/?text=${encodeURIComponent(text)}`}
           target="_blank"
           rel="noreferrer"
@@ -53,14 +53,14 @@ export default function RequestMessage({ move }) {
           WhatsApp
         </a>
         <a
-          className="button justify-center px-2"
+          className="button"
           href={`mailto:?subject=${encodeURIComponent("Request for a moving quote")}&body=${encodeURIComponent(text)}`}
           onClick={openIfReady}
         >
           E-mail
         </a>
       </div>
-      <p role="status" className={`mt-3 min-h-6 ${status?.gap ? "text-error" : ""}`}>
+      <p role="status" className={status?.gap ? "is-wrong" : undefined}>
         {isCurrent && status.text}
       </p>
     </section>

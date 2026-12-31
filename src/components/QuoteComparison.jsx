@@ -1,4 +1,4 @@
-import { COSTS, MOST_QUOTES, compareQuotes, emptyQuote, formatRupees } from "../quotes.js";
+import { COSTS, MOST_QUOTES, compareQuotes, emptyQuote, formatRupees, readAmount } from "../quotes.js";
 
 function describeResult(result) {
   if (result.isEmpty) return "Enter the amounts from the quote.";
@@ -9,8 +9,24 @@ function describeResult(result) {
   return `${formatRupees(result.total)} in total${result.isLowest ? ", the lowest complete quote" : ""}`;
 }
 
+// The parts of a price in the colours of the truck. GST is what comes on top of the others.
+const COLORS = { transport: "#17130f", packing: "#e2391b", loading: "#0f7a53", insurance: "#fff6e2", gst: "#8a4a1c" };
+
+function Bar({ quote, highest }) {
+  const amounts = COSTS.map(({ id }) => ({ id, value: readAmount(quote[id]) || 0 }));
+  const net = amounts.filter(({ id }) => id !== "gst").reduce((sum, { value }) => sum + value, 0);
+  return (
+    <div className="bar" aria-hidden="true">
+      {amounts.map(({ id, value }) => (
+        <span key={id} style={{ background: COLORS[id], width: `${((id === "gst" ? (net * value) / 100 : value) / highest) * 100}%` }} />
+      ))}
+    </div>
+  );
+}
+
 export default function QuoteComparison({ quotes, onChange }) {
   const results = compareQuotes(quotes);
+  const highest = Math.max(1, ...results.map((result) => result.total ?? 0));
   const setField = (id, field, value) =>
     onChange(quotes.map((quote) => (quote.id === id ? { ...quote, [field]: value } : quote)));
   const addQuote = () => onChange([...quotes, emptyQuote(Math.max(...quotes.map((q) => q.id)) + 1)]);
@@ -18,20 +34,20 @@ export default function QuoteComparison({ quotes, onChange }) {
   return (
     <>
       <h2>Compare what the quotes really cost</h2>
-      <p className="mt-3 max-w-2xl">
+      <p>
         A low price can leave something out. Enter 0 for what is included, and leave a field empty if
         the mover didn&apos;t name it.
       </p>
-      <div className="mt-6 divide-y divide-line border-y border-line">
+      <div>
         {quotes.map((quote, index) => {
           const result = results[index];
           const name = quote.mover.trim() || `Mover ${index + 1}`;
           return (
-            <fieldset key={quote.id} className={`px-3 py-5 ${result.isLowest ? "bg-tint" : ""}`}>
-              <legend className="sr-only">{name}</legend>
-              <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-3 lg:grid-cols-6">
-                <label className="block space-y-1">
-                  <span className="block text-sm">Mover</span>
+            <fieldset key={quote.id} className="quote">
+              <legend>{name}</legend>
+              <div className="costs">
+                <label>
+                  Mover
                   <input
                     className="field"
                     autoComplete="off"
@@ -42,12 +58,11 @@ export default function QuoteComparison({ quotes, onChange }) {
                   />
                 </label>
                 {COSTS.map((cost) => (
-                  <label key={cost.id} className="block space-y-1">
-                    <span className="block text-sm">
-                      {cost.label} ({cost.unit})
-                    </span>
+                  <label key={cost.id}>
+                    <i style={{ background: COLORS[cost.id] }} />
+                    {cost.label} ({cost.unit})
                     <input
-                      className="field text-right"
+                      className="field"
                       inputMode="decimal"
                       autoComplete="off"
                       maxLength={12}
@@ -58,13 +73,14 @@ export default function QuoteComparison({ quotes, onChange }) {
                   </label>
                 ))}
               </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <output className={result.wrong.length ? "text-error" : "font-medium"}>
+              {!result.wrong.length && <Bar quote={quote} highest={highest} />}
+              <div className="result">
+                <output className={result.wrong.length ? "is-wrong" : undefined}>
                   {describeResult(result)}
                 </output>
                 <button
                   type="button"
-                  className="button max-w-full wrap-anywhere"
+                  className="button"
                   disabled={quotes.length === 1}
                   onClick={() => onChange(quotes.filter((q) => q.id !== quote.id))}
                 >
@@ -75,7 +91,7 @@ export default function QuoteComparison({ quotes, onChange }) {
           );
         })}
       </div>
-      <button type="button" className="button mt-5" disabled={quotes.length === MOST_QUOTES} onClick={addQuote}>
+      <button type="button" className="button" disabled={quotes.length === MOST_QUOTES} onClick={addQuote}>
         Add a quote
       </button>
     </>

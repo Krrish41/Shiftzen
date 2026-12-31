@@ -17,7 +17,10 @@ let browser;
 before(async () => {
   await build({ root, logLevel: "warn" });
   server = await preview({ root, preview: { port, strictPort: true } });
-  browser = await chromium.launch({ channel: process.platform === "win32" ? "msedge" : "chrome" });
+  browser = await chromium.launch({
+    channel: process.platform === "win32" ? "msedge" : "chrome",
+    args: process.env.BROWSER_FLAGS?.split(" ") ?? ["--enable-gpu", "--ignore-gpu-blocklist"],
+  });
 });
 
 after(async () => {
@@ -26,18 +29,28 @@ after(async () => {
 });
 
 // Every test has its own visitor and fails if the page reports an error or a warning.
-function pageTest(name, check, options = {}) {
-  test(name, async () => {
+// A computer without a graphics chip shows a drawing instead of the 3D picture, so tests of the picture are skipped there.
+function pageTest(name, check, { needsFilm = false, noFilm = false, isCovered = false, ...options } = {}) {
+  test(name, async (t) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options });
     const page = await context.newPage();
     const problems = [];
     page.setDefaultTimeout(5000);
     page.on("console", (message) => {
-      if (["error", "warning"].includes(message.type())) problems.push(message.text());
+      const isFromDriver = /GL Driver Message|GPU stall/.test(message.text());
+      if (["error", "warning"].includes(message.type()) && !isFromDriver) problems.push(message.text());
     });
     page.on("pageerror", (error) => problems.push(error.message));
+    if (noFilm) await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+    // A browser gives a window behind others about one picture a second.
+    if (isCovered) await page.addInitScript(() => { window.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), 1000); });
     try {
       await page.goto(address);
+      await page.waitForSelector("html.is-ready, html.no-film", { timeout: 20000 });
+      if (needsFilm && await page.locator("html.no-film").count()) {
+        t.skip("no graphics chip here");
+        return;
+      }
       await check(page, (label) => page.getByRole("button", { name: label, exact: true }));
       assert.deepEqual(problems, []);
     } finally {
@@ -59,6 +72,19 @@ async function fillQuote(page, index, amounts) {
   for (const [i, amount] of amounts.entries()) await fields.nth(i).fill(amount);
 }
 
+// Goes to a part of the page. The 3D picture follows the scroll position.
+const goTo = (page, selector) => page.evaluate((part) =>
+  scrollTo({ top: document.querySelector(part).offsetTop, behavior: "instant" }), selector);
+
+// Two pictures of the truck with several drawn frames between them.
+async function isMoving(page) {
+  const shot = async () => (await page.screenshot({ clip: { x: 0, y: 70, width: 1280, height: 400 } })).toString("base64");
+  await page.waitForTimeout(400);
+  const first = await shot();
+  await page.waitForTimeout(400);
+  return first !== await shot();
+}
+
 const resultOf = (page, index) => page.locator("#quotes output").nth(index).innerText();
 
 describe("the page", { concurrency: 2 }, () => {
@@ -74,7 +100,7 @@ describe("the page", { concurrency: 2 }, () => {
     assert.match(copied, /Bangalore \(floor 3, with a lift\)/);
 
     await page.getByLabel("Beds").fill("3");
-    assert.equal(await page.getByRole("status").first().innerText(), "");
+    assert.equal(await page.locator("#request").getByRole("status").innerText(), "");
   }, { permissions: ["clipboard-read", "clipboard-write"] });
 
   pageTest("an unfinished request says what is missing and goes there", async (page, button) => {
@@ -111,6 +137,64 @@ describe("the page", { concurrency: 2 }, () => {
     assert.equal(await note.count(), 0);
     assert.equal(await resultOf(page, 1), "Enter the amounts from the quote.");
   });
+
+  pageTest("the buttons change the load, the volume and the message", async (page, button) => {
+    const volume = page.locator("#volume");
+    assert.match(await volume.innerText(), /^6\.3 m³\s+2\.2 m of the truck$/);
+    await button("Add one sofa").click();
+    assert.match(await volume.innerText(), /^7\.6 m³/);
+    assert.match(await page.locator("#message").textContent(), /- 1 sofa\n/);
+    await button("Remove one sofa").click();
+    assert.match(await volume.innerText(), /^6\.3 m³/);
+    assert.equal(await button("Remove one sofa").isDisabled(), true);
+
+    await page.getByLabel("Cars").fill("2");
+    assert.match(await volume.innerText(), /More than one truck: 2 of 6 m$/);
+    await button("Empty all fields").click();
+    assert.match(await volume.innerText(), /^0\.0 m³\s+The truck is empty$/);
+  });
+
+  pageTest("the day and the city stand on the road sign", async (page) => {
+    await fillMove(page);
+    assert.match(await page.locator(".sign").innerText(), /^Pune[^]*Tuesday,? 29 February 2028$/);
+  });
+
+  pageTest("a new thing changes the picture, and the button stops it", async (page, button) => {
+    await page.waitForTimeout(4500);
+    await button("Add one sofa").click();
+    assert.equal(await isMoving(page), true);
+    await button("Pause").click();
+    assert.equal(await isMoving(page), false);
+    await button("Play").click();
+    await goTo(page, ".road");
+    assert.equal(await isMoving(page), true);
+  }, { needsFilm: true });
+
+  pageTest("with reduced motion the load is there at once and nothing moves", async (page, button) => {
+    assert.equal(await button("Play").isVisible(), true);
+    const pictures = new Set();
+    for (const part of [".pack", ".from", ".road", ".to"]) {
+      await goTo(page, part);
+      assert.equal(await isMoving(page), false, part);
+      pictures.add((await page.screenshot()).toString("base64"));
+    }
+    assert.equal(pictures.size, 4);
+  }, { needsFilm: true, reducedMotion: "reduce" });
+
+  pageTest("a covered window keeps the picture", async (page) => {
+    await page.waitForTimeout(8000);
+    assert.equal(await page.locator("html.has-film.is-ready").count(), 1);
+    assert.equal(await page.evaluate(() => document.getElementById("film").width), 1280);
+  }, { needsFilm: true, isCovered: true });
+
+  pageTest("without WebGL a drawing shows the same load", async (page, button) => {
+    const plan = page.getByRole("img", { name: "The truck from the side with everything in its place" });
+    assert.equal(await plan.isVisible(), true);
+    assert.equal(await plan.locator("rect[rx]").count(), 18);
+    await button("Add one sofa").click();
+    assert.equal(await plan.locator("rect[rx]").count(), 19);
+    assert.equal(await button("Pause").count(), 0);
+  }, { noFilm: true });
 
   pageTest("a quote with a gap or a wrong amount is not the lowest", async (page) => {
     await fillQuote(page, 1, ["Mover B", "28,000", "0", "0", "", "5"]);
@@ -155,19 +239,22 @@ describe("the page", { concurrency: 2 }, () => {
       const buttonTops = await page.locator("#message + div > *").evaluateAll((all) => all.map((b) => b.offsetTop));
       assert.equal(new Set(buttonTops).size, 1, `the three buttons stand in one row with ${font}`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, font);
+      assert.ok(await page.evaluate(() => document.querySelector("nav").getBoundingClientRect().right) <= 360, `the menu fits with ${font}`);
     }
   }, { viewport: { width: 360, height: 800 } });
 
-  for (const width of [360, 768, 1440]) {
-    pageTest(`at ${width} px it fits and axe finds nothing`, async (page) => {
+  for (const width of [360, 768, 1440]) for (const noFilm of [false, true]) {
+    pageTest(`at ${width} px ${noFilm ? "without" : "with"} the 3D picture it fits and axe finds nothing`, async (page) => {
       await fillMove(page);
       await fillQuote(page, 0, ["A mover with a really long company name and no space left", "22,000", "x"]);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
 
+      // At the top, because further down some text always lies under the menu, and axe would measure it there.
+      await goTo(page, ".pack");
       await page.addScriptTag({ path: axe });
       const faults = await page.evaluate(async () =>
         (await window.axe.run()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`));
       assert.deepEqual(faults, []);
-    }, { viewport: { width, height: 800 } });
+    }, { viewport: { width, height: 800 }, noFilm });
   }
 });

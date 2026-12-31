@@ -1,14 +1,21 @@
 # ShiftZen
 
-Write down a house move once, send the same request to every packer and mover, and compare what their quotes really cost.
+Write down a house move once, watch a truck pack itself with your things, send the same request to every packer and mover, and compare what their quotes really cost.
 
 **[Open the page](https://krrish41.github.io/Shiftzen/)**
 
-![The form with a move from Bangalore to Pune and the message it writes](docs/screenshot.png)
+![A chair and a sofa fly out of a window into an open painted truck, above the list of things](docs/screenshot.jpg)
 
 ShiftZen is a demo project, not a moving company. It lists no movers and takes no bookings.
 
 ## What it does
+
+**A truck that packs itself**
+
+- Press + on a wardrobe, and it flies out of the window of your floor and finds its place in the truck
+- Calculates the volume, the length of truck you need, and how many trucks if one is not enough
+- Scrolling closes the truck and drives it through the night to the new home, where the things fly in
+- Shows your cities as big letters over the roofs, and houses as high as the floors you enter
 
 **One request for every mover**
 
@@ -30,6 +37,8 @@ ShiftZen is a demo project, not a moving company. It lists no movers and takes n
 - Keeps your entries in the browser after a reload
 - Works on a phone and with the keyboard
 - Loads nothing from other servers
+- Stands still with reduced motion, and has a button that stops the picture
+- Shows the loaded truck as a drawing if the browser has no fast WebGL 2
 
 ## Why a complete quote matters
 
@@ -60,25 +69,34 @@ Then open http://localhost:5322/Shiftzen/.
 ## Test it
 
 ```sh
-npm test            # the message and the sums
+npm test            # the packing, the message and the sums
 npm run test:page   # builds the site and uses it in a browser
 ```
 
-The second command needs Edge on Windows or Chrome on other systems. It also checks the page at 360, 768 and 1440 px for overflow and, with axe, for accessibility faults. GitHub Actions runs both before it publishes the site.
+The second command needs Edge on Windows or Chrome on other systems. It also checks the page at 360, 768 and 1440 px, with and without the 3D picture, for overflow and, with axe, for accessibility faults. On a computer without a graphics chip, the tests of the 3D picture are skipped. GitHub Actions runs both before it publishes the site.
 
 ## How it is built
 
-React, Vite and Tailwind CSS, without a server.
+React, three.js and Vite, without a server. Truck, houses and furniture are built from simple shapes in code, there are no model or picture files.
 
 | File | Content |
 | :--- | :--- |
 | `src/request.js` | The list of things, the message and the check for gaps |
+| `src/packing.js` | The size of each thing and where it goes in the truck |
 | `src/quotes.js` | Reading amounts, totals and the comparison |
-| `src/components/` | The form, the message and the quotes |
+| `src/film/` | The 3D picture: shapes, truck, streets, light and camera |
+| `src/useFilm.js` | Connects the form to the picture |
+| `src/components/` | The list of things, the places, the message and the quotes |
 | `src/useSaved.js` | State that survives a reload |
+
+### How the truck is packed
+
+Large things go first. Each one is tried at every corner that the things before it have left, along the truck and across it, and takes the free place nearest to the cab. Things may only stand on beds, tables, desks, washing machines and cartons, and at least three quarters of their base must be carried. `tests/packing.test.js` packs 60 random loads and checks that nothing overlaps, floats or sticks out.
 
 ## Limits
 
+- Volume and length come from one typical size for each kind of thing, written in `src/packing.js`. Your things will differ, so take the result as a first idea and not as the size of truck to book.
+- The packing is a simple method. A mover may well fit the same things into less space.
 - The page can't check a mover or a price. It only compares what you enter.
 - It has no connection to companies with a similar name.
 - It is in English and counts in rupees.
@@ -86,4 +104,4 @@ React, Vite and Tailwind CSS, without a server.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). three.js and React are under the MIT license as well, the fonts Baloo 2 and Mukta by Ek Type under the SIL Open Font License. The texts are in [`public/licenses.txt`](public/licenses.txt).
