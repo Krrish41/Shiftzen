@@ -72,6 +72,22 @@ async function fillQuote(page, index, amounts) {
   for (const [i, amount] of amounts.entries()) await fields.nth(i).fill(amount);
 }
 
+// Largest difference of a colour value, 0 to 255, between two screenshots made small.
+// Small, because a slow computer draws the picture less sharp, and single pixels never match exactly.
+function difference(page, ...shots) {
+  return page.evaluate(async (shots) => {
+    const [a, b] = await Promise.all(shots.map(async (shot) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${shot}`;
+      await image.decode();
+      const small = new OffscreenCanvas(64, 23).getContext("2d");
+      small.imageSmoothingQuality = "high";
+      small.drawImage(image, 0, 0, 64, 23);
+      return small.getImageData(0, 0, 64, 23).data;
+    }));
+    return Math.max(...a.map((value, i) => Math.abs(value - b[i])));
+  }, shots);
+}
 // Goes to a part of the page. The 3D picture follows the scroll position.
 const goTo = (page, selector) => page.evaluate((part) =>
   scrollTo({ top: document.querySelector(part).offsetTop, behavior: "instant" }), selector);
@@ -217,7 +233,9 @@ describe("the page", { concurrency: 2 }, () => {
     await page.waitForTimeout(6000);
     await button("Pause").press("Enter");
     await page.waitForTimeout(300);
-    assert.equal((await page.screenshot(cut)).toString("base64") === atOnce, true);
+    const later = (await page.screenshot(cut)).toString("base64");
+    // The right load differs by 0 to 11 here, also on a slow computer. Goods that still hang in the air differ by 133.
+    assert.ok(await difference(page, atOnce, later) < 40);
   }, { needsFilm: true });
 
   pageTest("with reduced motion the load is there at once and nothing moves", async (page, button) => {
