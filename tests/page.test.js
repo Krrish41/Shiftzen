@@ -293,6 +293,25 @@ describe("the page", { concurrency: 2 }, () => {
     }, { needsFilm: true, reducedMotion });
   }
 
+  pageTest("a drag across the picture selects no text, and one on the board does", async (page) => {
+    const drag = async (from, to) => {
+      await page.mouse.move(...from);
+      await page.mouse.down();
+      await page.mouse.move(...to, { steps: 20 });
+      await page.mouse.up();
+      return page.evaluate(() => getSelection().toString());
+    };
+    const title = await page.locator(".board h1").boundingBox();
+    const middle = title.y + title.height / 2;
+    assert.equal(await drag([600, 300], [1300, 600]), "");
+    assert.equal(await drag([600, 300], [title.x + title.width / 2, middle]), "");
+    assert.notEqual(await drag([title.x + 2, title.y + 10], [title.x + title.width - 2, title.y + title.height - 5]), "");
+
+    await goTo(page, ".road");
+    const sign = await page.locator(".sign h2").boundingBox();
+    assert.equal(await drag([1500, 200], [sign.x + 40, sign.y + sign.height / 2]), "");
+  }, { needsFilm: true, viewport: { width: 1920, height: 935 } });
+
   pageTest("a new thing changes the picture, and the button stops it", async (page, button) => {
     await page.waitForTimeout(4500);
     await button("Add one sofa").click();

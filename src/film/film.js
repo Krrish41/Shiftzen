@@ -339,6 +339,10 @@ export async function createFilm(canvas, { isStill }) {
     pointer.x = (event.clientX / width) * 2 - 1;
     pointer.y = (event.clientY / height) * 2 - 1;
   }, { passive: true });
+  // The browser keeps an older selection if the pointer comes down where nothing can be selected.
+  addEventListener("pointerdown", (event) => {
+    if (getComputedStyle(event.target).userSelect === "none") getSelection().removeAllRanges();
+  }, { passive: true });
   addEventListener("scroll", ask, { passive: true });
   new ResizeObserver(() => {
     if (canvas.clientWidth === width && Math.abs(canvas.clientHeight - height) < 1) return;
