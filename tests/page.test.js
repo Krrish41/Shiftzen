@@ -33,6 +33,8 @@ after(async () => {
 function pageTest(name, check, { needsFilm = false, noFilm = false, isCovered = false, ...options } = {}) {
   test(name, async (t) => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, ...options });
+    // No test reaches another server, so a link to WhatsApp can't open the program on this computer either.
+    await context.route((url) => url.origin !== new URL(address).origin, (route) => route.abort());
     const page = await context.newPage();
     const problems = [];
     page.setDefaultTimeout(5000);

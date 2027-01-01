@@ -199,13 +199,17 @@ input[type="checkbox"]:checked::before { scale: 1; }
 .has-film .questions li { transition: color 0.4s; }
 .questions li { padding: 1rem 0; font: 500 clamp(1.375rem, 2.6vw, 2.25rem)/1.2 var(--display); }
 footer { display: flex; justify-content: space-between; align-items: center; padding: 1rem var(--edge); font-size: var(--small); }
-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--marigold); }
+footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--marigold); font-weight: 700; text-decoration: none; }
+footer a:hover { color: #ffe08a; }
 footer a:focus-visible { outline-color: var(--marigold); }
+/* The night goes on down to the lower edge, in the same shade as behind the questions. */
+.has-film footer { justify-content: flex-start; gap: 2rem; background: rgb(8 14 26 / 0.9); }
 
 /* The questions stay while the truck drives away into the night, and one after the other lights up. */
 @media (orientation: landscape) and (min-height: 601px) {
   .has-film .questions { height: 260vh; }
   .has-film .questions .list { position: sticky; top: 0; display: flex; flex-direction: column; justify-content: center; height: 100vh; padding: 4.5rem 52vw 1rem var(--edge); background: linear-gradient(90deg, rgb(8 14 26 / 0.82) 30%, transparent 62%); }
+  .has-film footer { background: linear-gradient(90deg, rgb(8 14 26 / 0.82) 30%, transparent 62%); }
   .has-film .questions h2 { font-size: min(4.2vw, 7.6vh); }
   .has-film .questions ul { margin-top: 3vh; }
   .has-film .questions li { padding: 1.1vh 0; font-size: min(1.75vw, 3.1vh); }
