@@ -33,7 +33,12 @@ export default function DayField({ id, value, onChange, ...rest }) {
   }
   function choose(next) {
     onChange(next);
+    close();
+  }
+  // The browser reports a closed dialog a moment later. By then a quick Enter may have opened the calendar again.
+  function close() {
     dialog.current.close();
+    setOpen(false);
   }
 
   // The calendar opens below the field, or as far down as the window has room.
@@ -87,8 +92,9 @@ export default function DayField({ id, value, onChange, ...rest }) {
         ref={dialog}
         className="calendar"
         aria-label="Day of the move"
-        onClose={() => setOpen(false)}
-        onClick={(event) => event.target === dialog.current && dialog.current.close()}
+        onCancel={(event) => { event.preventDefault(); close(); }}
+        onClose={() => !dialog.current.open && setOpen(false)}
+        onClick={(event) => event.target === dialog.current && close()}
       >
         {isOpen && (
           <div className="leaf">

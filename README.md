@@ -15,6 +15,7 @@ ShiftZen is a demo project, not a moving company. It lists no movers and takes n
 - Press + on a wardrobe, and it flies out of the window of your floor and finds its place in the truck
 - Calculates the volume, the length of truck you need, and how many trucks if one is not enough
 - Scrolling folds the list down like the side wall of the truck, closes the truck and drives it through the night to the new home, where the things fly in
+- Ends with six questions to ask before you pay, which light up one after the other while the truck drives off into the night
 - Shows your cities as big letters over the roofs, and houses as high as the floors you enter
 
 **One request for every mover**
@@ -88,6 +89,7 @@ React, three.js and Vite, without a server. Truck, houses and furniture are buil
 | `src/film/` | The 3D picture: shapes, truck, streets, light and camera |
 | `src/useFilm.js` | Connects the form to the picture |
 | `src/useFold.js` | Folds the list away while the page scrolls past it |
+| `src/useStep.js` | Says which question is on while the page scrolls |
 | `src/calendar.js` | Counting days and the weeks of a month |
 | `src/components/` | The list of things, the places, the day, the message and the quotes |
 | `src/useSaved.js` | State that survives a reload |

@@ -11,6 +11,7 @@ import { EMPTY_MOVE, cityOf, describeDate, exampleMove, isPast } from "./request
 import { useFilm } from "./useFilm.js";
 import { useFold } from "./useFold.js";
 import { useSaved } from "./useSaved.js";
+import { useStep } from "./useStep.js";
 
 const QUESTIONS = [
   "Is this price fixed, or can it change once my things are on the truck?",
@@ -44,6 +45,8 @@ export default function App() {
   const board = useRef(null);
   const room = useRef(null);
   useFold(board, room);
+  const questions = useRef(null);
+  const asked = useStep(questions, QUESTIONS.length);
 
   return (
     <>
@@ -120,11 +123,13 @@ export default function App() {
           <QuoteComparison quotes={quotes} onChange={(update) => change("quotes", update)} />
         </section>
 
-        <section className="questions" id="questions">
-          <h2>Ask this before you pay anything</h2>
-          <ul>
-            {QUESTIONS.map((question) => <li key={question}>{question}</li>)}
-          </ul>
+        <section className="questions" id="questions" ref={questions}>
+          <div className="list">
+            <h2>Ask this before you pay anything</h2>
+            <ul>
+              {QUESTIONS.map((question, i) => <li key={question} className={i === asked ? "is-asked" : undefined}>{question}</li>)}
+            </ul>
+          </div>
         </section>
       </main>
 

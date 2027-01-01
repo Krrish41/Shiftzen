@@ -129,6 +129,27 @@ export function createTruck(material) {
   sign.position.set(-WALL - 0.006, FLOOR + HIGH / 2, 0);
   sign.rotation.y = -Math.PI / 2;
 
+  // The red lamps, with a glow that can still be seen far down the road.
+  const tailLook = new THREE.MeshStandardMaterial({ color: "#c8200f", emissive: "#ff2a12", emissiveIntensity: 0.3 });
+  const glowLook = new THREE.MeshBasicMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, color: "#ff3a1c", fog: false,
+    map: makeTexture(64, 64, (c, w) => {
+      const glow = c.createRadialGradient(w / 2, w / 2, 1, w / 2, w / 2, w / 2);
+      glow.addColorStop(0, "rgba(255,255,255,0.9)");
+      glow.addColorStop(0.25, "rgba(255,255,255,0.3)");
+      glow.addColorStop(1, "rgba(255,255,255,0)");
+      c.fillStyle = glow;
+      c.fillRect(0, 0, w, w);
+    }),
+  });
+  for (const z of [-0.85, 0.85]) {
+    add(tube(0.11, 0.06, [-0.16, 0.8, z], "#ffffff", { axis: "x" }), back, tailLook);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), glowLook);
+    glow.position.set(-0.22, 0.8, z);
+    glow.rotation.y = -Math.PI / 2;
+    back.add(glow);
+  }
+
   // The wing: a painted side that turns up around the edge of the roof.
   const wing = new THREE.Group();
   wing.position.set(0, FLOOR + HIGH + 0.05, WIDE / 2 + WALL / 2);
@@ -190,7 +211,12 @@ export function createTruck(material) {
     // 1 is open, 0 is closed.
     setOpen(share) { wing.rotation.x = -share * 1.92; },
     roll(distance) { for (const wheel of wheels) wheel.rotation.z = -distance / 0.46; },
-    setLamps(share) { lampLook.emissiveIntensity = 0.4 + share * 5; beam.material.opacity = share * 0.85; },
+    setLamps(share) {
+      lampLook.emissiveIntensity = 0.4 + share * 5;
+      beam.material.opacity = share * 0.85;
+      tailLook.emissiveIntensity = 0.3 + share * 3;
+      glowLook.opacity = share * 0.8;
+    },
     setSway(down, tilt) { body.position.y = down; body.rotation.z = tilt; },
   };
 }

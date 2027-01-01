@@ -7,6 +7,8 @@ import { HOME_EDGE, NAME_Z, WAY, createWorld } from "./world.js";
 
 const clamp = (value, from = 0, to = 1) => Math.min(to, Math.max(from, value));
 const ease = (value, from, to) => { const x = clamp((value - from) / (to - from)); return x * x * (3 - 2 * x); };
+// Where the truck drives away behind the questions, in metres along the road.
+const AWAY = { start: 46, end: 150 };
 const FLIGHT = 1.15; // seconds from the window to the place in the truck
 
 // The day on the way: late afternoon, dusk, night, dawn, morning.
@@ -78,10 +80,12 @@ export async function createFilm(canvas, { isStill }) {
   scene.add(truck.group);
 
   let width = 0, height = 0, isTall = false, isLow = false;
-  let sharpness = Math.min(devicePixelRatio, 1.5);
+  const full = Math.min(devicePixelRatio, 1.5);
+  let sharpness = full;
   let isMoving = !isStill, isAsked = false, isVisible = true;
-  let last = 0, clock = 0, slow = 0;
-  let stops = { from: 1, to: 2, end: 3 };
+  let last = 0, clock = 0;
+  let late = 0, calm = 0, patience = 10; // seconds, for the sharpness
+  let stops = { from: 1, to: 2, end: 3, away: Infinity, gone: Infinity };
   let seen = null;
   let length = TRUCK.shortest, wantedLength = TRUCK.shortest;
   let bounce = 0, bounceSpeed = 0;
@@ -266,7 +270,43 @@ export async function createFilm(canvas, { isStill }) {
     world.setNight(ease(drive, 0.2, 0.36) * (1 - ease(drive, 0.72, 0.84)));
   }
 
+  // The last picture: the truck from behind, which gets smaller while the questions go by.
+  function showAway(seconds) {
+    const share = clamp((seen - stops.away + 0.4) / Math.max(0.1, stops.gone - stops.away + 0.4));
+    const x = AWAY.start + (AWAY.end - AWAY.start) * share ** 1.7;
+    truck.group.position.x = x;
+    truck.roll(x);
+    length += (wantedLength - length) * (isMoving ? 1 - Math.exp(-seconds * 5) : 1);
+    truck.setLength(length);
+    truck.setOpen(0);
+    const shake = isMoving ? 1 : 0;
+    truck.setSway(Math.sin(clock * 11 + x * 1.9) * 0.012 * shake, Math.sin(clock * 5 + x) * 0.004 * shake);
+    movePieces(seconds, 1);
+    lightDay(0.55);
+    // The moon stands behind the camera, so that the painted back can be read.
+    sun.position.set(x - 24, 20, 14);
+    // The questions take the left half, so the whole truck has to fit in the right one.
+    const back = isTall ? 13.5 : 12.5 * Math.max(1, 1.95 / camera.aspect);
+    const eye = AWAY.start - length - back + share * 9;
+    const give = isTall ? 0 : 1;
+    camera.position.set(eye + pointer.seenX * 0.3 * give, 2.5 - pointer.seenY * 0.4 * give, (isTall ? 1.2 : 2.2) + pointer.seenX * 0.8 * give);
+    camera.lookAt(eye + 60, 1.4, 0);
+    if (isTall) camera.setViewOffset(width, height, 0, height * 0.19, width, height);
+    else camera.setViewOffset(width, height, width * -0.24, height * 0.02, width, height);
+    camera.updateMatrixWorld();
+  }
+
   function show(seconds) {
+    const isAway = seen > stops.away - 1.05;
+    world.setBehind(isAway);
+    scene.fog.far = isAway ? 210 : 150;
+    if (isAway) showAway(seconds);
+    else showMove(seconds);
+    sky.position.copy(camera.position);
+    renderer.render(scene, camera);
+  }
+
+  function showMove(seconds) {
     const { from: a, to: b, end } = stops;
     const home = ease(seen, a - 1.35, a - 0.1);
     const drive = clamp((seen - a - 0.3) / Math.max(0.1, b - a - 0.45));
@@ -291,8 +331,13 @@ export async function createFilm(canvas, { isStill }) {
     lightDay(drive);
     lookAt({ home, drive, arrive }, length);
     for (const side of ["from", "to"]) world.fitName(side, roomForName(side, length));
-    sky.position.copy(camera.position);
-    renderer.render(scene, camera);
+  }
+
+  function setSharpness(next) {
+    sharpness = next;
+    late = calm = 0;
+    renderer.setPixelRatio(sharpness);
+    show(0);
   }
 
   function draw(now) {
@@ -310,12 +355,17 @@ export async function createFilm(canvas, { isStill }) {
     show(isMoving ? real : 0);
 
     // A slow computer gets a picture with fewer pixels instead of fewer pictures. Long gaps say nothing about its speed.
-    if (gap < 0.25) slow = real > 0.021 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 24 && sharpness > 0.6 && isMoving) {
-      sharpness = Math.max(0.6, sharpness * 0.8);
-      slow = -30;
-      renderer.setPixelRatio(sharpness);
-      show(0);
+    // All this counts seconds and not pictures, so it is the same on a screen with 60 and with 360 pictures a second.
+    if (gap < 0.25) {
+      const isLate = real > 0.021;
+      late = isLate ? late + real : Math.max(0, late - real);
+      calm = isLate ? 0 : calm + real;
+    }
+    if (late > 0.8 && sharpness > 0.6 && isMoving) setSharpness(Math.max(0.6, sharpness * 0.8));
+    else if (calm > patience && sharpness < full) {
+      // The computer was only busy for a while. If that was wrong, the next try comes much later.
+      patience *= 2;
+      setSharpness(Math.min(full, sharpness / 0.8));
     }
     if (isMoving) ask();
   }
@@ -331,7 +381,12 @@ export async function createFilm(canvas, { isStill }) {
     setPlace(side, city, floor) { world.setCity(side, city); world.setFloor(side, floor); ask(); },
     setStops(next) { stops = next; ask(); },
     setMoving(value) { isMoving = value; if (!isMoving) settle(); last = performance.now(); ask(); },
-    setVisible(value) { if (value && !isVisible) last = performance.now(); isVisible = value; ask(); },
+    setVisible(value) {
+      // The film does not run through all it has missed behind the message and the quotes.
+      if (value && !isVisible) { last = performance.now(); seen = null; }
+      isVisible = value;
+      ask();
+    },
   };
 
   addEventListener("pointermove", (event) => {

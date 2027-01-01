@@ -15,9 +15,11 @@ export function useFilm(canvas, move, load) {
     const top = (selector) => document.querySelector(selector).offsetTop;
     const measure = () => {
       const screen = innerHeight;
-      film.current?.setStops({ from: top(".from") / screen, to: top(".to") / screen, end: top(".request") / screen - 1.12 });
+      const away = top(".questions") / screen;
+      const gone = away + document.querySelector(".questions").offsetHeight / screen - 1;
+      film.current?.setStops({ from: top(".from") / screen, to: top(".to") / screen, end: top(".request") / screen - 1.12, away, gone });
     };
-    const watch = () => film.current?.setVisible(scrollY < top(".request"));
+    const watch = () => film.current?.setVisible(scrollY < top(".request") || scrollY > top(".questions") - innerHeight);
 
     root.classList.add("has-film");
     import("./film/film.js")

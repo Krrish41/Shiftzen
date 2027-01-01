@@ -36,6 +36,8 @@ function pageTest(name, check, { needsFilm = false, noFilm = false, isCovered = 
     const page = await context.newPage();
     const problems = [];
     page.setDefaultTimeout(5000);
+    // SLOWDOWN=6 runs the tests with a processor that is six times slower.
+    if (process.env.SLOWDOWN) await (await context.newCDPSession(page)).send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.SLOWDOWN) });
     page.on("console", (message) => {
       const isFromDriver = /GL Driver Message|GPU stall/.test(message.text());
       if (["error", "warning"].includes(message.type()) && !isFromDriver) problems.push(message.text());
@@ -249,6 +251,18 @@ describe("the page", { concurrency: 2 }, () => {
     assert.equal(await sheet.count(), 0);
     assert.match(await field.innerText(), /31 January 2028/);
 
+    // Enter twice without a pause, as on a slow computer: the calendar closes and opens again.
+    await field.press("Enter");
+    await page.evaluate(async () => {
+      document.activeElement.click();
+      await Promise.resolve();
+      document.activeElement.click();
+    });
+    await page.waitForTimeout(200);
+    assert.equal(await sheet.count(), 1);
+    assert.match(await at(), /31 January 2028/);
+    await page.keyboard.press("Escape");
+
     await field.press("Enter");
     await page.mouse.click(5, 450);
     assert.equal(await sheet.count(), 0);
@@ -350,6 +364,25 @@ describe("the page", { concurrency: 2 }, () => {
     assert.equal(pictures.size, 4);
   }, { needsFilm: true, reducedMotion: "reduce" });
 
+  pageTest("the truck drives away behind the questions", async (page) => {
+    const share = async (part) => {
+      await page.evaluate((part) => {
+        const { offsetTop, offsetHeight } = document.querySelector(".questions");
+        scrollTo({ top: offsetTop + part * (offsetHeight - innerHeight), behavior: "instant" });
+      }, part);
+      await page.waitForTimeout(600);
+      return (await page.screenshot({ clip: { x: 980, y: 100, width: 920, height: 800 } })).toString("base64");
+    };
+    const lit = page.locator(".questions .is-asked");
+    const near = await share(0);
+    assert.match(await lit.innerText(), /^Is this price fixed/);
+    const headline = await page.locator(".questions h2").boundingBox();
+    const logo = await page.locator("header").first().boundingBox();
+    assert.ok(headline.y > logo.y + logo.height, "the headline lies below the menu");
+    const far = await share(1);
+    assert.match(await lit.innerText(), /^How much do I pay in advance/);
+    assert.ok(await difference(page, near, far) > 60);
+  }, { needsFilm: true, reducedMotion: "reduce", viewport: { width: 1920, height: 935 } });
   pageTest("a covered window keeps the picture", async (page) => {
     await page.waitForTimeout(8000);
     assert.equal(await page.locator("html.has-film.is-ready").count(), 1);

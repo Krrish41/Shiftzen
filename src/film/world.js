@@ -125,6 +125,21 @@ export function createWorld(scene, material) {
   trees.castShadow = trees.receiveShadow = true;
   scene.add(trees);
 
+  // The other side of the road, which only the camera behind the truck sees. Elsewhere it would stand in front of the picture.
+  const otherSide = new THREE.InstancedMesh(tree, material, 26);
+  for (let i = 0; i < 26; i += 1) {
+    spot.position.set(50 + i * 5.2 + random() * 3, 0, 9 + random() * 20);
+    spot.scale.setScalar(0.8 + random());
+    spot.rotation.y = random() * 6;
+    spot.updateMatrix();
+    otherSide.setMatrixAt(i, spot.matrix);
+  }
+  spot.scale.setScalar(1);
+  spot.rotation.y = 0;
+  otherSide.castShadow = otherSide.receiveShadow = true;
+  otherSide.visible = false;
+  scene.add(otherSide);
+
   const pole = join([tube(0.09, 6.4, [0, 3.2, 0], "#6b6259", { sides: 8 }), box([0.1, 0.1, 1.7], [0, 5.9, 0], "#6b6259", 0.01), box([0.1, 0.1, 1.3], [0, 5.3, 0], "#6b6259", 0.01)]);
   const poles = new THREE.InstancedMesh(pole, material, 9);
   for (let i = 0; i < 9; i += 1) { spot.position.set(38 + i * 9.4, 0, -4.7); spot.updateMatrix(); poles.setMatrixAt(i, spot.matrix); }
@@ -212,6 +227,11 @@ export function createWorld(scene, material) {
 
   return {
     setFloor, setCity, windowOf,
+    // Behind the truck the names of the cities would be seen from their thin side.
+    setBehind(isBehind) {
+      otherSide.visible = isBehind;
+      for (const { group } of Object.values(letters)) group.visible = !isBehind;
+    },
     setShape(shape) { nameSpot = nameSpots[shape]; }, fitName,
     setNight(share) { paneLook.emissiveIntensity = share * 1.5; stallLight.intensity = share * 60; bulb.visible = share > 0.05; },
   };
