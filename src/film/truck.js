@@ -75,7 +75,7 @@ const paintBack = (c, w, h) => {
   c.textAlign = "center";
   c.font = '800 104px "Baloo 2 Variable"';
   ["HORN", "OK", "PLEASE"].forEach((word, i) => c.fillText(word, w / 2, 170 + i * 112));
-  for (const x of [90, w - 90]) for (const y of [90, h - 90]) flower(c, x, y, 38, P.pink, P.marigold);
+  for (const x of [112, w - 112]) flower(c, x, 246, 52, P.pink, P.marigold);
 };
 
 export function createTruck(material) {
