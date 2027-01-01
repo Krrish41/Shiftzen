@@ -2,7 +2,7 @@
 
 Write down a house move once, watch a truck pack itself with your things, send the same request to every packer and mover, and compare what their quotes really cost.
 
-**[Open the page](https://krrish41.github.io/Shiftzen/)**
+**[Open the page](https://shiftzen.vercel.app)**
 
 ![A chair and a sofa fly out of a window into an open painted truck, above the list of things](docs/screenshot.jpg)
 
@@ -14,7 +14,7 @@ ShiftZen is a demo project, not a moving company. It lists no movers and takes n
 
 - Press + on a wardrobe, and it flies out of the window of your floor and finds its place in the truck
 - Calculates the volume, the length of truck you need, and how many trucks if one is not enough
-- Scrolling closes the truck and drives it through the night to the new home, where the things fly in
+- Scrolling folds the list down like the side wall of the truck, closes the truck and drives it through the night to the new home, where the things fly in
 - Shows your cities as big letters over the roofs, and houses as high as the floors you enter
 
 **One request for every mover**
@@ -28,6 +28,7 @@ ShiftZen is a demo project, not a moving company. It lists no movers and takes n
 
 - Adds up to six quotes, each with all extra costs and GST
 - Lists the costs that a mover did not name, so that you can ask about them
+- Draws each price as a bar. Point to a part, tap it or go to its field, and every quote says what it takes for that part
 - Marks the lowest total, but only among complete quotes
 - Reads amounts with Indian commas, such as 1,18,450, and marks what is not a number
 
@@ -35,7 +36,7 @@ ShiftZen is a demo project, not a moving company. It lists no movers and takes n
 
 - Starts with an example that is marked as made up, and empties all fields with one button
 - Keeps your entries in the browser after a reload
-- Works on a phone and with the keyboard
+- Works on a phone and with the keyboard, also its own calendar
 - Loads nothing from other servers
 - Stands still with reduced motion, and has a button that stops the picture
 - Shows the loaded truck as a drawing if the browser has no fast WebGL 2
@@ -64,16 +65,16 @@ npm ci
 npm run dev
 ```
 
-Then open http://localhost:5322/Shiftzen/.
+Then open http://localhost:5322.
 
 ## Test it
 
 ```sh
-npm test            # the packing, the message and the sums
+npm test            # the packing, the message, the sums and the calendar
 npm run test:page   # builds the site and uses it in a browser
 ```
 
-The second command needs Edge on Windows or Chrome on other systems. It also checks the page at 360, 768 and 1440 px, with and without the 3D picture, for overflow and, with axe, for accessibility faults. On a computer without a graphics chip, the tests of the 3D picture are skipped. GitHub Actions runs both before it publishes the site.
+The second command needs Edge on Windows or Chrome on other systems. It also checks the page at 360, 768 and 1440 px, with and without the 3D picture, for overflow and, with axe, for accessibility faults. On a computer without a graphics chip, the tests of the 3D picture are skipped. GitHub Actions runs both on every push. Vercel builds and serves the site, `vercel.json` holds the security headers, and the tests run under the same ones.
 
 ## How it is built
 
@@ -86,7 +87,9 @@ React, three.js and Vite, without a server. Truck, houses and furniture are buil
 | `src/quotes.js` | Reading amounts, totals and the comparison |
 | `src/film/` | The 3D picture: shapes, truck, streets, light and camera |
 | `src/useFilm.js` | Connects the form to the picture |
-| `src/components/` | The list of things, the places, the message and the quotes |
+| `src/useFold.js` | Folds the list away while the page scrolls past it |
+| `src/calendar.js` | Counting days and the weeks of a month |
+| `src/components/` | The list of things, the places, the day, the message and the quotes |
 | `src/useSaved.js` | State that survives a reload |
 
 ### How the truck is packed

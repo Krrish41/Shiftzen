@@ -35,6 +35,21 @@ export function formatRupees(amount) {
   }).format(amount);
 }
 
+// What each part of a price costs in rupees, with a line about it.
+export function partsOf(quote) {
+  const costs = COSTS.map((cost) => ({ ...cost, value: readAmount(quote[cost.id]) || 0, isNamed: quote[cost.id].trim() !== "" }));
+  const net = costs.filter(({ unit }) => unit === "₹").reduce((sum, { value }) => sum + value, 0);
+  const amountOf = ({ unit, value }) => (unit === "%" ? (net * value) / 100 : value);
+  const total = costs.reduce((sum, cost) => sum + amountOf(cost), 0);
+  return costs.map((cost) => {
+    const { id, label, unit, value, isNamed } = cost;
+    const amount = amountOf(cost);
+    const name = unit === "%" && value ? `${label} ${value}%` : label;
+    const price = amount ? `${formatRupees(amount)}, ${Math.round((amount / total) * 100)}% of the total` : "included";
+    return { id, amount, text: `${name}: ${isNamed ? price : "not named"}` };
+  });
+}
+
 // A cost that a mover did not name is not free, so only complete quotes can be the lowest.
 export function compareQuotes(quotes) {
   const sums = quotes.map((quote) => {

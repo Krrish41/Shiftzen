@@ -179,7 +179,7 @@ export async function createFilm(canvas, { isStill }) {
   }
 
   function layOut() {
-    width = innerWidth;
+    width = canvas.clientWidth;
     height = canvas.clientHeight;
     isTall = height > width;
     renderer.setPixelRatio(sharpness);
@@ -268,7 +268,7 @@ export async function createFilm(canvas, { isStill }) {
 
   function show(seconds) {
     const { from: a, to: b, end } = stops;
-    const home = ease(seen, a - 0.85, a - 0.1);
+    const home = ease(seen, a - 1.35, a - 0.1);
     const drive = clamp((seen - a - 0.3) / Math.max(0.1, b - a - 0.45));
     const unload = clamp((seen - b + 0.02) / Math.max(0.1, end - b));
     const arrive = ease(seen, b - 0.2, b);
@@ -341,7 +341,7 @@ export async function createFilm(canvas, { isStill }) {
   }, { passive: true });
   addEventListener("scroll", ask, { passive: true });
   new ResizeObserver(() => {
-    if (innerWidth === width && Math.abs(canvas.clientHeight - height) < 1) return;
+    if (canvas.clientWidth === width && Math.abs(canvas.clientHeight - height) < 1) return;
     layOut();
     ask();
   }).observe(canvas);

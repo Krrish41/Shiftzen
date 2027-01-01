@@ -57,7 +57,10 @@ nav button { min-width: 4.6rem; }
 .field[aria-invalid="true"] { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
 input[type="number"] { appearance: textfield; text-align: center; }
 input[type="number"]::-webkit-inner-spin-button { display: none; }
-input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--click); }
+input[type="checkbox"] { display: grid; place-content: center; width: 1.75rem; height: 1.75rem; border: 2px solid var(--ink); border-radius: 8px; background: #fff; appearance: none; cursor: pointer; }
+input[type="checkbox"]::before { content: ""; width: 1rem; height: 1rem; background: #fff; clip-path: polygon(12% 48%, 0 62%, 40% 98%, 100% 18%, 86% 6%, 38% 72%); scale: 0; transition: scale 0.18s cubic-bezier(0.3, 1.6, 0.6, 1); }
+input[type="checkbox"]:checked { border-color: var(--click); background: var(--click); }
+input[type="checkbox"]:checked::before { scale: 1; }
 .button {
   display: inline-flex;
   align-items: center;
@@ -78,7 +81,13 @@ input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--clic
 .button:disabled { border-color: #6d675f; background: none; color: #5a544d; cursor: default; }
 
 /* 1. The load list is a painted board under the truck. */
-.pack { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100vh; }
+.pack { display: flex; flex-direction: column; justify-content: flex-end; min-height: 150vh; overflow: clip; }
+/* While the page scrolls through the room below it, the board folds down like the side wall of a truck (src/useFold.js). */
+.room { flex: none; height: 50vh; }
+.board { position: sticky; top: calc(100vh - var(--tall, 0px)); transform: perspective(max(1400px, 3 * var(--tall, 0px))) rotateX(calc(var(--fold, 0) * -90deg)); transform-origin: 50% 100%; }
+.no-film .room { display: none; }
+.no-film .pack { min-height: 100vh; }
+.no-film .board { position: static; transform: none; }
 .board { display: grid; grid-template-columns: minmax(17rem, 25rem) 1fr; gap: 1.25rem clamp(1.5rem, 4vw, 4rem); padding: 1.25rem var(--edge) 1.5rem; border-top: 8px solid #e2391b; background: var(--marigold); }
 .board h1 { font-size: clamp(1.75rem, 2.6vw, 2.5rem); }
 .intro p { margin-top: 0.6rem; font-size: var(--small); line-height: 1.4; }
@@ -116,7 +125,32 @@ input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--clic
 .sign label { display: block; margin-top: 1rem; font-weight: 700; }
 .sign .field { margin-top: 0.25rem; color: var(--ink); }
 .sign p { margin-top: 0.75rem; font-size: var(--large); font-weight: 700; }
-.sign :focus-visible { outline-color: #fff; }
+.sign > :focus-visible { outline-color: #fff; }
+.day-field { font-weight: 700; text-align: left; }
+.day-field::after { content: ""; float: right; width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; border: 2px solid var(--click); border-top-width: 7px; border-radius: 4px; }
+.day-field.is-over { border-color: var(--error); box-shadow: inset 0 0 0 1px var(--error); }
+
+/* A wall calendar that hangs below the field. */
+.calendar { position: fixed; width: 21rem; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); margin: 0; padding: 0; border: 0; border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 0 0 3px var(--ink), 0 1.25rem 2.5rem rgb(0 0 0 / 0.4); overflow: auto; transform-origin: 50% 0; }
+.calendar[open] { animation: hang 0.45s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.calendar::backdrop { background: none; }
+@keyframes hang { from { opacity: 0; transform: perspective(700px) rotateX(-70deg); } }
+@keyframes tear { from { opacity: 0; transform: translateY(-0.6rem); } }
+.month { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 0.5rem; background: #e2391b; color: #fff; }
+.month strong { font: 700 1.375rem/1 var(--display); text-align: center; }
+.calendar button { min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; font-weight: 700; }
+.month button { background: var(--ink); color: #fff; font-size: 1.5rem; line-height: 1; }
+.month button:hover { background: #3a322a; }
+.month button:disabled { opacity: 0.35; cursor: default; }
+.calendar table { width: 100%; padding: 0.35rem 0.5rem 0.5rem; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.calendar tbody { animation: tear 0.2s ease-out; }
+.calendar th { height: 2rem; font-size: var(--small); }
+.calendar td { padding: 0; }
+.calendar td button { display: block; width: 100%; }
+.calendar td button:hover { background: #e4e9ff; }
+.calendar td button:disabled { background: none; color: #6d675f; font-weight: 400; text-decoration: line-through; cursor: default; }
+.calendar [aria-current="date"] { box-shadow: inset 0 0 0 2px var(--ink); }
+.calendar [aria-selected="true"] button { background: var(--click); color: #fff; }
 
 /* 5. The message. */
 .request { display: grid; grid-template-columns: 1fr 1.15fr; background: #fff; }
@@ -142,8 +176,13 @@ input[type="checkbox"] { width: 1.5rem; height: 1.5rem; accent-color: var(--clic
 .costs .field { margin-top: 0.3rem; font-size: var(--normal); }
 .costs label:not(:first-child) .field { text-align: right; }
 .bar { display: flex; height: 4.5rem; margin-top: 0.75rem; border-radius: 8px; overflow: hidden; background: rgb(23 19 15 / 0.12); }
-.bar span { height: 100%; }
-.result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; margin-top: 0.5rem; }
+.bar span { height: 100%; transition: opacity 0.2s; }
+.bar.is-pointed span:not(.is-active) { opacity: 0.25; }
+/* The line below the bar has its room always, so that nothing moves when it appears. */
+.parts { position: relative; padding-bottom: 2.5rem; }
+.part { position: absolute; bottom: 0.25rem; max-width: 100%; padding: 0.25rem 0.7rem; border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; line-height: 1.5rem; white-space: nowrap; }
+.part i { display: inline-block; width: 0.8rem; height: 0.8rem; margin-right: 0.4rem; border-radius: 3px; box-shadow: 0 0 0 1px #fff; }
+.result { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 2rem; }
 .result output { font: 700 clamp(1.375rem, 2.6vw, 2.25rem)/1.15 var(--display); }
 .result .button { max-width: 100%; overflow-wrap: anywhere; }
 .quotes > .button { margin-top: 2.5rem; }
@@ -245,4 +284,6 @@ footer a:focus-visible { outline-color: var(--marigold); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .board { transform: translateY(calc(var(--fold, 0) * 100%)); }
+  .calendar[open], .calendar tbody { animation: none; }
 }

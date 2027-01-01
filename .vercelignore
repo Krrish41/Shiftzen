@@ -1,0 +1,9 @@
+# Only what the build needs is uploaded.
+/*
+!/index.html
+!/package.json
+!/package-lock.json
+!/public
+!/src
+!/vercel.json
+!/vite.config.js

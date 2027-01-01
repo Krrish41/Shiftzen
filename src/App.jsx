@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import DayField from "./components/DayField.jsx";
 import LoadList from "./components/LoadList.jsx";
 import LoadPlan from "./components/LoadPlan.jsx";
 import Place from "./components/Place.jsx";
@@ -6,8 +7,9 @@ import QuoteComparison from "./components/QuoteComparison.jsx";
 import RequestMessage from "./components/RequestMessage.jsx";
 import { packTruck } from "./packing.js";
 import { EMPTY_QUOTES, EXAMPLE_QUOTES } from "./quotes.js";
-import { EMPTY_MOVE, cityOf, describeDate, exampleMove, isPast, today } from "./request.js";
+import { EMPTY_MOVE, cityOf, describeDate, exampleMove, isPast } from "./request.js";
 import { useFilm } from "./useFilm.js";
+import { useFold } from "./useFold.js";
 import { useSaved } from "./useSaved.js";
 
 const QUESTIONS = [
@@ -39,6 +41,9 @@ export default function App() {
   const load = useMemo(() => packTruck({ items: move.items }), [move.items]);
   const canvas = useRef(null);
   const film = useFilm(canvas, move, load);
+  const board = useRef(null);
+  const room = useRef(null);
+  useFold(board, room);
 
   return (
     <>
@@ -57,7 +62,7 @@ export default function App() {
       <main>
         <section className="pack" id="things">
           {film.isOff && <LoadPlan load={load} />}
-          <div className="board">
+          <div className="board" ref={board}>
             <div className="intro">
               <h1>Write your move down once, ask every mover the same</h1>
               <p>
@@ -71,6 +76,7 @@ export default function App() {
             </div>
             <LoadList move={move} load={load} onChange={changeMove} />
           </div>
+          <div className="room" ref={room} />
         </section>
 
         <section className="stop from" id="leave">
@@ -81,16 +87,7 @@ export default function App() {
           <div className="sign">
             <h2>{cityOf(move.to) || "The new home"}</h2>
             <label htmlFor="date">Day of the move</label>
-            <input
-              id="date"
-              className="field"
-              type="date"
-              min={today()}
-              aria-describedby="day"
-              aria-invalid={isPast(move.date)}
-              value={move.date}
-              onChange={(event) => set("date", event.target.value)}
-            />
+            <DayField id="date" aria-describedby="day" value={move.date} onChange={(date) => set("date", date)} />
             <p id="day">{describeDay(move.date)}</p>
           </div>
         </section>

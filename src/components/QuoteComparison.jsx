@@ -1,4 +1,5 @@
-import { COSTS, MOST_QUOTES, compareQuotes, emptyQuote, formatRupees, readAmount } from "../quotes.js";
+import { useState } from "react";
+import { COSTS, MOST_QUOTES, compareQuotes, emptyQuote, formatRupees, partsOf } from "../quotes.js";
 
 function describeResult(result) {
   if (result.isEmpty) return "Enter the amounts from the quote.";
@@ -12,19 +13,40 @@ function describeResult(result) {
 // The parts of a price in the colours of the truck. GST is what comes on top of the others.
 const COLORS = { transport: "#17130f", packing: "#e2391b", loading: "#0f7a53", insurance: "#fff6e2", gst: "#8a4a1c" };
 
-function Bar({ quote, highest }) {
-  const amounts = COSTS.map(({ id }) => ({ id, value: readAmount(quote[id]) || 0 }));
-  const net = amounts.filter(({ id }) => id !== "gst").reduce((sum, { value }) => sum + value, 0);
+// A part is pointed at in all quotes at once, so that the movers can be compared on it.
+function Bar({ quote, highest, active, setActive }) {
+  const parts = partsOf(quote);
+  const pointed = parts.findIndex(({ id }) => id === active);
+  const before = parts.slice(0, Math.max(0, pointed)).reduce((sum, { amount }) => sum + amount, 0);
+  const middle = pointed < 0 ? 0 : ((before + parts[pointed].amount / 2) / highest) * 100;
+  const isMouse = (event) => event.pointerType === "mouse";
   return (
-    <div className="bar" aria-hidden="true">
-      {amounts.map(({ id, value }) => (
-        <span key={id} style={{ background: COLORS[id], width: `${((id === "gst" ? (net * value) / 100 : value) / highest) * 100}%` }} />
-      ))}
+    <div className="parts">
+      <div className={`bar ${active ? "is-pointed" : ""}`} role="img" aria-label={parts.map(({ text }) => text).join(". ")}>
+        {parts.map(({ id, amount }) => (
+          <span
+            key={id}
+            className={id === active ? "is-active" : undefined}
+            style={{ background: COLORS[id], width: `${(amount / highest) * 100}%` }}
+            onPointerEnter={(event) => isMouse(event) && setActive(id)}
+            onPointerLeave={(event) => isMouse(event) && setActive(null)}
+            // A finger shows a part with one tap and hides it with the next.
+            onPointerUp={(event) => !isMouse(event) && setActive(active === id ? null : id)}
+          />
+        ))}
+      </div>
+      {pointed >= 0 && (
+        <p className="part" aria-hidden="true" style={{ left: `${middle}%`, translate: `-${middle}%` }}>
+          <i style={{ background: COLORS[active] }} />
+          {parts[pointed].text}
+        </p>
+      )}
     </div>
   );
 }
 
 export default function QuoteComparison({ quotes, onChange }) {
+  const [active, setActive] = useState(null);
   const results = compareQuotes(quotes);
   const highest = Math.max(1, ...results.map((result) => result.total ?? 0));
   const setField = (id, field, value) =>
@@ -70,12 +92,14 @@ export default function QuoteComparison({ quotes, onChange }) {
                       maxLength={12}
                       aria-invalid={result.wrong.includes(cost.id)}
                       value={quote[cost.id]}
+                      onFocus={() => setActive(cost.id)}
+                      onBlur={() => setActive(null)}
                       onChange={(event) => setField(quote.id, cost.id, event.target.value)}
                     />
                   </label>
                 ))}
               </div>
-              {!result.wrong.length && <Bar quote={quote} highest={highest} />}
+              {!result.wrong.length && <Bar quote={quote} highest={highest} active={active} setActive={setActive} />}
               <div className="result">
                 <output className={result.wrong.length ? "is-wrong" : undefined}>
                   {describeResult(result)}

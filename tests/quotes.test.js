@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compareQuotes, formatRupees, readAmount } from "../src/quotes.js";
+import { compareQuotes, formatRupees, partsOf, readAmount } from "../src/quotes.js";
 
 const quote = (id, transport, packing, loading, insurance, gst) =>
   ({ id, mover: "", transport, packing, loading, insurance, gst });
@@ -34,6 +34,18 @@ test("one complete quote alone is not called the lowest", () => {
 
   assert.deepEqual(results.map((r) => r.isLowest), [false, false]);
   assert.equal(results[1].isEmpty, true);
+});
+
+test("every part of a price says what it costs", () => {
+  // 18% of 25,500 is 4,590, and the total is 30,090.
+  assert.deepEqual(partsOf(quote(1, "22,000", "3,500", "0", "", "18")).map(({ text }) => text), [
+    "Transport: ₹22,000, 73% of the total",
+    "Packing: ₹3,500, 12% of the total",
+    "Loading and unloading: included",
+    "Insurance: not named",
+    "GST 18%: ₹4,590, 15% of the total",
+  ]);
+  assert.deepEqual(partsOf(quote(2, "", "", "", "", "")).map(({ amount }) => amount), [0, 0, 0, 0, 0]);
 });
 
 test("equal totals are both the lowest", () => {

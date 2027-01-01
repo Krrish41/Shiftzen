@@ -6,10 +6,10 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 import { build, preview } from "vite";
 
-const axe = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const { source: axe } = createRequire(import.meta.url)("axe-core");
 const root = fileURLToPath(new URL("..", import.meta.url));
 const port = Number(process.env.PORT ?? 5324);
-const address = `http://localhost:${port}/Shiftzen/`;
+const address = `http://localhost:${port}/`;
 
 let server;
 let browser;
@@ -59,11 +59,21 @@ function pageTest(name, check, { needsFilm = false, noFilm = false, isCovered = 
   });
 }
 
+// Turns the calendar on until the day is there. "29 February 2028" is also part of a longer name.
+async function chooseDay(page, day) {
+  await page.getByLabel("Day of the move").first().click();
+  const sheet = page.getByRole("dialog");
+  while (!await sheet.getByRole("button", { name: day }).count()) await sheet.getByRole("button", { name: "Next month" }).click();
+  await sheet.getByRole("button", { name: day }).click();
+}
+
 async function fillMove(page) {
+  await goTo(page, ".pack");
   await page.getByRole("button", { name: "Empty all fields" }).click();
   await page.getByLabel("From", { exact: true }).fill("Indiranagar, Bangalore");
   await page.getByLabel("To", { exact: true }).fill("Kothrud, Pune");
-  await page.getByLabel("Day of the move").fill("2028-02-29");
+  await chooseDay(page, "29 February 2028");
+  await goTo(page, ".pack");
   await page.getByLabel("Beds").fill("2");
 }
 
@@ -74,8 +84,10 @@ async function fillQuote(page, index, amounts) {
 
 // Largest difference of a colour value, 0 to 255, between two screenshots made small.
 // Small, because a slow computer draws the picture less sharp, and single pixels never match exactly.
-function difference(page, ...shots) {
-  return page.evaluate(async (shots) => {
+// On an empty page, because the security headers of the site allow no pictures from a script.
+async function difference(page, ...shots) {
+  const empty = await page.context().newPage();
+  return empty.evaluate(async (shots) => {
     const [a, b] = await Promise.all(shots.map(async (shot) => {
       const image = new Image();
       image.src = `data:image/png;base64,${shot}`;
@@ -115,6 +127,7 @@ describe("the page", { concurrency: 2 }, () => {
     assert.equal(copied.replaceAll("\r", ""), await page.locator("#message").textContent());
     assert.match(copied, /Bangalore \(floor 3, with a lift\)/);
 
+    await goTo(page, ".pack");
     await page.getByLabel("Beds").fill("3");
     assert.equal(await page.locator("#request").getByRole("status").innerText(), "");
   }, { permissions: ["clipboard-read", "clipboard-write"] });
@@ -127,6 +140,7 @@ describe("the page", { concurrency: 2 }, () => {
 
     await fillMove(page);
     await page.getByLabel("Beds").fill("");
+    // The list is folded away by now and unfolds for the cursor.
     await page.getByRole("link", { name: "WhatsApp" }).click();
     assert.equal(await page.evaluate(() => document.activeElement.id), "item-bed");
     assert.equal(page.context().pages().length, 1);
@@ -198,7 +212,14 @@ describe("the page", { concurrency: 2 }, () => {
   });
 
   pageTest("a day that is over is refused", async (page, button) => {
-    await page.getByLabel("Day of the move").fill("2020-05-05");
+    // The calendar offers no such day, but entries from an earlier visit can hold one.
+    await button("Add one sofa").click();
+    await page.evaluate(() => {
+      const entries = JSON.parse(localStorage.getItem("shiftzen"));
+      entries.move.date = "2020-05-05";
+      localStorage.setItem("shiftzen", JSON.stringify(entries));
+    });
+    await page.reload();
     assert.match(await page.locator(".sign").innerText(), /This day is over/);
     await button("Copy").click();
     assert.equal(await page.getByText("The day of the move is over. Choose a later one.").isVisible(), true);
@@ -210,6 +231,67 @@ describe("the page", { concurrency: 2 }, () => {
     await fillMove(page);
     assert.match(await page.locator(".sign").innerText(), /^Pune[^]*Tuesday,? 29 February 2028$/);
   });
+
+  pageTest("the calendar works with the keyboard and closes without a change", async (page) => {
+    await chooseDay(page, "31 January 2028");
+    const field = page.locator("#date");
+    const sheet = page.getByRole("dialog");
+    const at = () => page.evaluate(() => document.activeElement.getAttribute("aria-label"));
+    assert.match(await field.innerText(), /Mon,? 31 January 2028/);
+
+    await field.press("Enter");
+    assert.match(await at(), /31 January 2028/);
+    for (const [key, day] of [["PageDown", "29 February"], ["ArrowRight", "1 March"], ["ArrowUp", "23 February"], ["Home", "21 February"], ["End", "27 February"]]) {
+      await page.keyboard.press(key);
+      assert.ok((await at()).includes(`${day} 2028`), `${key}: ${await at()}`);
+    }
+    await page.keyboard.press("Escape");
+    assert.equal(await sheet.count(), 0);
+    assert.match(await field.innerText(), /31 January 2028/);
+
+    await field.press("Enter");
+    await page.mouse.click(5, 450);
+    assert.equal(await sheet.count(), 0);
+    await field.press("Enter");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    assert.match(await field.innerText(), /1 February 2028/);
+  });
+
+  for (const viewport of [{ width: 360, height: 640 }, { width: 800, height: 380 }, { width: 1920, height: 935 }]) {
+    pageTest(`at ${viewport.width} x ${viewport.height} the calendar lies inside the window`, async (page) => {
+      await page.locator("#date").click();
+      await page.waitForTimeout(600);
+      const { x, y, width, height } = await page.getByRole("dialog").boundingBox();
+      assert.ok(x >= 0 && y >= 0 && x + width <= viewport.width && y + height <= viewport.height, `${x} ${y} ${width} ${height}`);
+    }, { viewport });
+  }
+
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    pageTest(`the load list never lies across the middle of the picture (${reducedMotion})`, async (page, button) => {
+      const highest = await page.evaluate(async () => {
+        const board = document.querySelector(".board");
+        const end = document.querySelector(".from").offsetTop;
+        let free = 0;
+        for (let y = 0; y <= end; y += 20) {
+          scrollTo({ top: y, behavior: "instant" });
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          // What can be seen below the board while the board can be seen, too.
+          const { top, bottom } = board.getBoundingClientRect();
+          const clipped = Math.min(bottom, document.querySelector(".pack").getBoundingClientRect().bottom);
+          if (clipped - top > 2 && clipped > 0) free = Math.max(free, innerHeight - clipped);
+        }
+        return free;
+      });
+      assert.ok(highest < 3, `${highest} px of the picture below the list`);
+
+      // Back with the keyboard, the list unfolds.
+      await page.locator("#item-car").focus();
+      assert.equal(await button("Add one car").isVisible(), true);
+      const { y, height } = await page.locator("#item-car").boundingBox();
+      assert.ok(y > 0 && y + height <= 900 && height > 40, `${y} ${height}`);
+    }, { needsFilm: true, reducedMotion });
+  }
 
   pageTest("a new thing changes the picture, and the button stops it", async (page, button) => {
     await page.waitForTimeout(4500);
@@ -271,6 +353,23 @@ describe("the page", { concurrency: 2 }, () => {
     assert.match(await resultOf(page, 1), /^Correct the marked amounts/);
   });
 
+  pageTest("pointer, finger and keyboard show what a part of the bar costs", async (page) => {
+    const lines = page.locator(".part");
+    const packing = page.locator(".bar").first().locator("span").nth(1);
+    await packing.hover();
+    assert.deepEqual(await lines.allInnerTexts(), ["Packing: ₹3,500, 11% of the total", "Packing: included"]);
+    await page.mouse.move(5, 5);
+    assert.equal(await lines.count(), 0);
+
+    await packing.dispatchEvent("pointerup", { pointerType: "touch" });
+    assert.equal(await lines.count(), 2);
+    await packing.dispatchEvent("pointerup", { pointerType: "touch" });
+    assert.equal(await lines.count(), 0);
+
+    await page.locator("#quotes fieldset").first().locator("input").nth(5).focus();
+    assert.deepEqual(await lines.allInnerTexts(), ["GST 18%: ₹5,069, 15% of the total", "GST 5%: ₹1,400, 5% of the total"]);
+  });
+
   pageTest("quotes can be added up to six and removed down to one", async (page, button) => {
     await button("Empty all fields").click();
     for (let count = 2; count < 6; count += 1) await button("Add a quote").click();
@@ -303,7 +402,11 @@ describe("the page", { concurrency: 2 }, () => {
 
   pageTest("on a small phone the page fits with narrow and wide fonts", async (page) => {
     for (const font of ["system-ui", "Verdana, 'DejaVu Sans'"]) {
-      await page.addStyleTag({ content: `* { font-family: ${font} !important; }` });
+      await page.evaluate((name) => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(`* { font-family: ${name} !important; }`);
+        document.adoptedStyleSheets = [sheet];
+      }, font);
       const buttonTops = await page.locator("#message + div > *").evaluateAll((all) => all.map((b) => b.offsetTop));
       assert.equal(new Set(buttonTops).size, 1, `the three buttons stand in one row with ${font}`);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 360, font);
@@ -319,7 +422,7 @@ describe("the page", { concurrency: 2 }, () => {
 
       // At the top, because further down some text always lies under the menu, and axe would measure it there.
       await goTo(page, ".pack");
-      await page.addScriptTag({ path: axe });
+      await page.evaluate(axe);
       const faults = await page.evaluate(async () =>
         (await window.axe.run()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`));
       assert.deepEqual(faults, []);
